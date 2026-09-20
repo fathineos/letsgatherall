@@ -1,0 +1,21 @@
+# Read about fixtures at https://api.rubyonrails.org/classes/ActiveRecord/FixtureSet.html
+
+one:
+  name: Birthday Party
+  description: A fun event
+  location: Community Hall
+  creator: one
+  notifications_repeat: false
+  notification_interval: 1
+  starts_at: 2026-10-01 18:00:00
+  duration_minutes: 120
+
+two:
+  name: Team Offsite
+  description: Annual offsite
+  location: Conference Center
+  creator: two
+  notifications_repeat: true
+  notification_interval: 24
+  starts_at: 2026-11-01 09:00:00
+  duration_minutes: 480
