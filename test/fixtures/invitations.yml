@@ -1,0 +1,19 @@
+# Read about fixtures at https://api.rubyonrails.org/classes/ActiveRecord/FixtureSet.html
+
+one:
+  event: one
+  invitee: two
+  inviter: one
+  token: token_one
+  status: yes
+  reasoning: Looking forward to it
+  responded_at: 2026-09-12 16:31:21
+
+two:
+  event: two
+  invitee: one
+  inviter: two
+  token: token_two
+  status: tentative
+  reasoning:
+  responded_at: 2026-09-12 16:31:21

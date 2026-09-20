@@ -1,0 +1,13 @@
+# Read about fixtures at https://api.rubyonrails.org/classes/ActiveRecord/FixtureSet.html
+
+one:
+  event: one
+  invitation: one
+  notification_type: reminder
+  sent_at: 2026-09-12 16:31:33
+
+two:
+  event: two
+  invitation: two
+  notification_type: reminder
+  sent_at: 2026-09-12 16:31:33

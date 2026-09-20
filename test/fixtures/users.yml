@@ -1,0 +1,9 @@
+# Read about fixtures at https://api.rubyonrails.org/classes/ActiveRecord/FixtureSet.html
+
+one:
+  email: creator@example.com
+  name: Creator One
+
+two:
+  email: invitee@example.com
+  name: Invitee Two
