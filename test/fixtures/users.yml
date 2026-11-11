@@ -3,7 +3,10 @@
 one:
   email: creator@example.com
   name: Creator One
+  username: creator_one
+  password_digest: <%= BCrypt::Password.create("password", cost: BCrypt::Engine::MIN_COST) %>
 
+# An invitee: has no password and has never signed in.
 two:
   email: invitee@example.com
   name: Invitee Two
