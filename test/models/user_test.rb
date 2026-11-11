@@ -7,4 +7,70 @@ class UserTest < ActiveSupport::TestCase
     assert_not duplicate.valid?
     assert_includes duplicate.errors[:email], "has already been taken"
   end
+
+  def registration_attributes(overrides = {})
+    { username: "newbie", name: "New User", email: "new@example.com",
+      password: "s3cretpass", password_confirmation: "s3cretpass" }.merge(overrides)
+  end
+
+  test "invitees can exist without username or password" do
+    assert users(:two).valid?
+    assert User.new(email: "x@example.com").valid?
+  end
+
+  test "register creates a user" do
+    user = User.register(registration_attributes)
+
+    assert user.persisted?
+    assert user.authenticate("s3cretpass")
+  end
+
+  test "register requires username, name and password" do
+    user = User.register(registration_attributes(username: "", name: "", password: "", password_confirmation: ""))
+
+    assert_not user.persisted?
+    assert user.errors[:username].any?
+    assert user.errors[:name].any?
+    assert user.errors[:password].any?
+  end
+
+  test "register rejects short or mismatched passwords" do
+    assert User.register(registration_attributes(password: "short", password_confirmation: "short")).errors[:password].any?
+    assert User.register(registration_attributes(password_confirmation: "different1")).errors[:password_confirmation].any?
+  end
+
+  test "username is normalized, validated and unique case-insensitively" do
+    assert_equal "newbie", User.register(registration_attributes(username: " NewBie ")).username
+    assert User.register(registration_attributes(email: "b@example.com", username: "NEWBIE")).errors[:username].any?
+    assert User.register(registration_attributes(email: "c@example.com", username: "no spaces!")).errors[:username].any?
+  end
+
+  test "register claims an existing invitee record" do
+    invitee = users(:two)
+
+    user = User.register(registration_attributes(email: invitee.email.upcase))
+
+    assert_equal invitee, user
+    assert user.reload.authenticate("s3cretpass")
+    assert_equal "newbie", user.username
+  end
+
+  test "register does not take over an account that already has a password" do
+    user = User.register(registration_attributes(email: users(:one).email))
+
+    assert_not user.persisted?
+    assert_includes user.errors[:email], "has already been taken"
+    assert_not users(:one).reload.authenticate("s3cretpass")
+  end
+
+  test "authenticate_by_login accepts email or username" do
+    assert_equal users(:one), User.authenticate_by_login("creator@example.com", "password")
+    assert_equal users(:one), User.authenticate_by_login("Creator_One", "password")
+  end
+
+  test "authenticate_by_login rejects bad passwords, unknown logins and password-less users" do
+    assert_not User.authenticate_by_login("creator@example.com", "wrong")
+    assert_not User.authenticate_by_login("nobody", "password")
+    assert_not User.authenticate_by_login(users(:two).email, "password")
+  end
 end

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_09_20_145750) do
+ActiveRecord::Schema[8.1].define(version: 2026_09_21_205344) do
   create_table "event_administrations", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.integer "event_id", null: false
@@ -61,13 +61,24 @@ ActiveRecord::Schema[8.1].define(version: 2026_09_20_145750) do
     t.index ["invitation_id"], name: "index_notification_logs_on_invitation_id"
   end
 
+  create_table "sessions", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.string "ip_address"
+    t.datetime "updated_at", null: false
+    t.string "user_agent"
+    t.integer "user_id", null: false
+    t.index ["user_id"], name: "index_sessions_on_user_id"
+  end
+
   create_table "users", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.string "email"
     t.string "name"
     t.string "password_digest"
     t.datetime "updated_at", null: false
+    t.string "username"
     t.index ["email"], name: "index_users_on_email", unique: true
+    t.index ["username"], name: "index_users_on_username", unique: true
   end
 
   add_foreign_key "event_administrations", "events"
@@ -78,4 +89,5 @@ ActiveRecord::Schema[8.1].define(version: 2026_09_20_145750) do
   add_foreign_key "invitations", "users", column: "inviter_id"
   add_foreign_key "notification_logs", "events"
   add_foreign_key "notification_logs", "invitations"
+  add_foreign_key "sessions", "users"
 end
