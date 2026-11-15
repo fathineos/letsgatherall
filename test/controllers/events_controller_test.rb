@@ -76,4 +76,76 @@ class EventsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :not_found
   end
+
+  test "destroy deletes the creator's event with its invitations" do
+    sign_in_as users(:one)
+
+    assert_difference -> { Event.count } => -1, -> { Invitation.count } => -1 do
+      delete event_path(events(:one))
+    end
+
+    assert_redirected_to root_path
+    assert_equal "Deleted Birthday Party.", flash[:notice]
+  end
+
+  test "destroy is limited to the creator's events" do
+    sign_in_as users(:one)
+
+    assert_no_difference "Event.count" do
+      delete event_path(events(:two))
+    end
+    assert_response :not_found
+  end
+
+  test "destroy requires authentication" do
+    assert_no_difference "Event.count" do
+      delete event_path(events(:one))
+    end
+    assert_redirected_to new_session_path
+  end
+
+  test "show links to the edit page" do
+    sign_in_as users(:one)
+    get event_path(events(:one))
+
+    assert_select "a[href='#{edit_event_path(events(:one))}']", /Edit/
+  end
+
+  test "edit renders the form with the event's values" do
+    sign_in_as users(:one)
+    get edit_event_path(events(:one))
+
+    assert_response :success
+    assert_select "input[name='event[name]'][value='Birthday Party']"
+    assert_select "input[type=submit][value='Save changes']"
+  end
+
+  test "update saves changes" do
+    sign_in_as users(:one)
+    patch event_path(events(:one)), params: { event: { name: "Renamed", starts_at: "2027-01-02T10:00" } }
+
+    assert_redirected_to event_path(events(:one))
+    assert_equal "Renamed", events(:one).reload.name
+    assert_equal Time.zone.local(2027, 1, 2, 10), events(:one).starts_at
+  end
+
+  test "update with invalid data re-renders the form" do
+    sign_in_as users(:one)
+    patch event_path(events(:one)), params: { event: { name: "" } }
+
+    assert_response :unprocessable_entity
+    assert_select ".invalid-feedback"
+    assert_equal "Birthday Party", events(:one).reload.name
+  end
+
+  test "edit and update are limited to the creator's events" do
+    sign_in_as users(:one)
+
+    get edit_event_path(events(:two))
+    assert_response :not_found
+
+    patch event_path(events(:two)), params: { event: { name: "Hacked" } }
+    assert_response :not_found
+    assert_equal "Team Offsite", events(:two).reload.name
+  end
 end

@@ -32,4 +32,25 @@ class EventTest < ActiveSupport::TestCase
 
     assert_nil event.reload.creator_id
   end
+
+  test "expires once its start time plus duration has passed" do
+    event = Event.new(name: "Picnic", starts_at: Time.zone.local(2027, 5, 1, 12), duration_minutes: 60)
+
+    travel_to(Time.zone.local(2027, 5, 1, 12, 30)) { assert_not event.expired? }
+    travel_to(Time.zone.local(2027, 5, 1, 13, 1)) { assert event.expired? }
+
+    event.duration_minutes = nil
+    travel_to(Time.zone.local(2027, 5, 1, 12, 30)) { assert event.expired? }
+  end
+
+  test "with_response_counts counts invitees and responses" do
+    event = events(:one)
+    event.invite("a@example.com b@example.com c@example.com", inviter: users(:one))
+    event.invitations.last(2).zip(%w[ no tentative ]) { |invitation, status| invitation.update!(status: status) }
+
+    counted = Event.with_response_counts.find(event.id)
+
+    assert_equal 4, counted.invitations_count
+    assert_equal [ 1, 1, 1 ], [ counted.yes_count, counted.no_count, counted.tentative_count ]
+  end
 end

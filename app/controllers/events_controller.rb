@@ -18,6 +18,27 @@ class EventsController < ApplicationController
     @invitations = @event.invitations.includes(:invitee).order(:created_at, :id)
   end
 
+  def edit
+    @event = Current.user.created_events.find(params[:id])
+  end
+
+  def update
+    @event = Current.user.created_events.find(params[:id])
+
+    if @event.update(event_params)
+      redirect_to @event, notice: "Event updated."
+    else
+      render :edit, status: :unprocessable_entity
+    end
+  end
+
+  def destroy
+    event = Current.user.created_events.find(params[:id])
+    event.destroy!
+
+    redirect_to root_path, notice: "Deleted #{event.name}.", status: :see_other
+  end
+
   private
     def event_params
       params.expect(event: %i[ name description location starts_at duration_minutes ])

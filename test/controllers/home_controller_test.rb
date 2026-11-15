@@ -1,0 +1,63 @@
+require "test_helper"
+
+class HomeControllerTest < ActionDispatch::IntegrationTest
+  test "requires authentication" do
+    get root_path
+    assert_redirected_to new_session_path
+  end
+
+  test "lists the user's events as cards with date and response counts" do
+    sign_in_as users(:one)
+    events(:one).invite("a@example.com b@example.com", inviter: users(:one))
+
+    travel_to Time.zone.local(2026, 9, 30) do
+      get root_path
+    end
+
+    assert_response :success
+    assert_select "#events .card", 1
+    assert_select ".card", text: /Birthday Party/ do
+      assert_select "time", "October 01, 2026 18:00"
+      { "Invited" => 3, "Accepted" => 1, "Declined" => 0, "Tentative" => 0 }.each do |label, count|
+        assert_select ".response-count[title='#{label}']", /\A\s*#{label}:\s+#{count}\s*\z/
+      end
+      assert_select ".response-count.text-success .bi-check-circle"
+      assert_select ".response-count.text-danger .bi-x-circle"
+      assert_select ".response-count.text-orange .bi-question-circle"
+      assert_select ".badge.text-bg-danger", false
+    end
+    assert_select ".card", text: /Team Offsite/, count: 0
+  end
+
+  test "marks past events as expired and lists them after upcoming ones" do
+    sign_in_as users(:one)
+    upcoming = users(:one).created_events.create!(name: "Later", starts_at: Time.zone.local(2026, 12, 1))
+
+    travel_to Time.zone.local(2026, 11, 15) do
+      get root_path
+    end
+
+    assert_select "#events .card-title", 2 do |titles|
+      assert_equal [ upcoming.name, events(:one).name ], titles.map { |title| title.text.strip }
+    end
+    assert_select ".card", text: /Birthday Party/ do
+      assert_select ".card-subtitle .badge.text-bg-danger", "Expired"
+      assert_select "form[action='#{event_path(events(:one))}'] input[name='_method'][value='delete']"
+      assert_select "form button .bi-trash"
+    end
+    assert_select ".card", text: /Later/ do
+      assert_select ".badge", false
+      assert_select "a[href='#{event_path(upcoming, anchor: "invitees")}']", /Add invitees/
+      assert_select ".response-count", false
+    end
+  end
+
+  test "shows an empty state without events" do
+    sign_in_as users(:one)
+    users(:one).created_events.destroy_all
+
+    get root_path
+    assert_select "#events", false
+    assert_select "p", /haven't created any events/
+  end
+end
