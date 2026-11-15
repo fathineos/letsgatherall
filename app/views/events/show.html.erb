@@ -1,5 +1,8 @@
 <% content_for :title, @event.name %>
-<h1 class="h3 mb-3"><%= @event.name %></h1>
+<h1 class="h3 mb-3">
+  <%= @event.name %>
+  <%= render "reminder_bell", event: @event %>
+</h1>
 
 <dl class="row">
   <dt class="col-sm-3">Starts at</dt>
@@ -19,6 +22,16 @@
     <dt class="col-sm-3">Description</dt>
     <dd class="col-sm-9"><%= simple_format @event.description %></dd>
   <% end %>
+
+  <dt class="col-sm-3">Reminders</dt>
+  <dd class="col-sm-9" id="reminders">
+    <% if @event.notifications_repeat? %>
+      Every <%= pluralize @event.notification_interval_value, @event.notification_interval_unit.singularize %>
+      to invitees who haven't responded
+    <% else %>
+      Not repeated
+    <% end %>
+  </dd>
 </dl>
 
 <%= link_to edit_event_path(@event), class: "btn btn-outline-primary" do %>

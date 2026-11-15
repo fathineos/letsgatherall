@@ -9,6 +9,28 @@ class Event < ApplicationRecord
   validates :name, :starts_at, presence: true
   validates :duration_minutes, numericality: { only_integer: true, greater_than: 0 }, allow_nil: true
 
+  # Reminder intervals are stored in hours and entered as a number plus a unit.
+  INTERVAL_UNITS = { "hours" => 1, "days" => 24 }.freeze
+
+  attr_writer :notification_interval_value, :notification_interval_unit
+
+  before_validation :apply_notification_interval, if: -> { defined?(@notification_interval_value) }
+
+  validates :notification_interval, if: :notifications_repeat?,
+            numericality: { only_integer: true, greater_than: 0, message: "must be a whole number greater than 0" }
+
+  def notification_interval_unit
+    return @notification_interval_unit if INTERVAL_UNITS.key?(@notification_interval_unit)
+
+    notification_interval.to_i.positive? && (notification_interval % 24).zero? ? "days" : "hours"
+  end
+
+  def notification_interval_value
+    return @notification_interval_value if defined?(@notification_interval_value)
+
+    notification_interval && notification_interval / INTERVAL_UNITS.fetch(notification_interval_unit)
+  end
+
   # Adds invitations_count (everyone invited) and yes_count, no_count and
   # tentative_count (their responses) to each event in a single query.
   scope :with_response_counts, -> {
@@ -47,4 +69,10 @@ class Event < ApplicationRecord
 
     result
   end
+
+  private
+    def apply_notification_interval
+      value = Integer(@notification_interval_value.to_s, exception: false)
+      self.notification_interval = value && value * INTERVAL_UNITS.fetch(notification_interval_unit)
+    end
 end
