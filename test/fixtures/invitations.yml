@@ -5,7 +5,7 @@ one:
   invitee: two
   inviter: one
   token: token_one
-  status: yes
+  status: "yes"
   reasoning: Looking forward to it
   responded_at: 2026-09-12 16:31:21
 

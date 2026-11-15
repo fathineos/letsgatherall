@@ -15,6 +15,7 @@ class EventsController < ApplicationController
 
   def show
     @event = Current.user.created_events.find(params[:id])
+    @invitations = @event.invitations.includes(:invitee).order(:created_at, :id)
   end
 
   private

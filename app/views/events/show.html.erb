@@ -20,3 +20,37 @@
     <dd class="col-sm-9"><%= simple_format @event.description %></dd>
   <% end %>
 </dl>
+
+<h2 class="h4 mt-4">Invitees</h2>
+
+<%= form_with url: event_invitations_path(@event), class: "mb-4" do |form| %>
+  <div class="mb-3">
+    <%= form.label :emails, "Email addresses", class: "form-label" %>
+    <%= form.text_area :emails, rows: 4, required: true, class: "form-control",
+          placeholder: "anna@example.com, ben@example.com" %>
+    <div class="form-text">Paste one or many, separated by commas, spaces or new lines.</div>
+  </div>
+  <%= form.submit "Add invitees", class: "btn btn-primary" %>
+<% end %>
+
+<% if @invitations.any? %>
+  <p class="small text-body-secondary">
+    <span class="invitee-swatch invitee-registered"></span> Has an account
+    <span class="invitee-swatch invitee-unregistered ms-3"></span> No account yet
+  </p>
+  <ul class="list-group" id="invitations">
+    <% @invitations.each do |invitation| %>
+      <% invitee = invitation.invitee %>
+      <li class="list-group-item d-flex justify-content-between align-items-center <%= invitee.password_set? ? "invitee-registered" : "invitee-unregistered" %>">
+        <span>
+          <% if invitee.name.present? %><strong><%= invitee.name %></strong><% end %>
+          <%= invitee.email %>
+          <span class="visually-hidden">(<%= invitee.password_set? ? "has an account" : "no account yet" %>)</span>
+        </span>
+        <span class="badge text-bg-light"><%= invitation.status&.humanize || "No response" %></span>
+      </li>
+    <% end %>
+  </ul>
+<% else %>
+  <p class="text-body-secondary">No one has been invited yet.</p>
+<% end %>

@@ -1,0 +1,70 @@
+require "test_helper"
+
+class InvitationsControllerTest < ActionDispatch::IntegrationTest
+  setup { @event = events(:one) }
+
+  test "create requires authentication" do
+    assert_no_difference "Invitation.count" do
+      post event_invitations_path(@event), params: { emails: "a@example.com" }
+    end
+    assert_redirected_to new_session_path
+  end
+
+  test "create adds many invitees at once" do
+    sign_in_as users(:one)
+
+    assert_difference -> { @event.invitations.count } => 3, -> { User.count } => 2 do
+      post event_invitations_path(@event),
+           params: { emails: "Anna@Example.com, ben@example.com\n#{users(:one).email}" }
+    end
+
+    assert_redirected_to event_path(@event)
+    assert_equal "Added 3 invitees.", flash[:notice]
+    assert_nil flash[:alert]
+    assert @event.invitations.all? { |invitation| invitation.inviter == users(:one) }
+    assert_not User.find_by(email: "anna@example.com").password_set?
+  end
+
+  test "create reports duplicates and invalid addresses" do
+    sign_in_as users(:one)
+
+    assert_difference "Invitation.count", 1 do
+      post event_invitations_path(@event),
+           params: { emails: "#{users(:two).email}; not-an-email new@example.com new@example.com" }
+    end
+
+    assert_equal "Added 1 invitee.", flash[:notice]
+    assert_includes flash[:alert], "Already invited: #{users(:two).email}."
+    assert_includes flash[:alert], "Not valid email addresses: not-an-email."
+  end
+
+  test "create with nothing to add shows an alert" do
+    sign_in_as users(:one)
+
+    assert_no_difference "Invitation.count" do
+      post event_invitations_path(@event), params: { emails: " , " }
+    end
+    assert_equal "Enter at least one email address.", flash[:alert]
+  end
+
+  test "create is limited to the creator's events" do
+    sign_in_as users(:one)
+
+    assert_no_difference "Invitation.count" do
+      post event_invitations_path(events(:two)), params: { emails: "a@example.com" }
+    end
+    assert_response :not_found
+  end
+
+  test "event page colours invitees by whether they have an account" do
+    sign_in_as users(:one)
+    post event_invitations_path(@event), params: { emails: users(:one).email }
+    get event_path(@event)
+
+    assert_select "#invitations li", 2
+    assert_select "li.invitee-registered", text: /#{users(:one).email}/
+    assert_select "li.invitee-unregistered", text: /#{users(:two).email}/
+    assert_select "li.invitee-unregistered .badge", "Yes"
+    assert_select "li.invitee-registered .badge", "No response"
+  end
+end
