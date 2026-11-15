@@ -14,6 +14,27 @@
       <% end %>
     </div>
   <% end %>
+  <fieldset class="mb-3" data-controller="reminder">
+    <legend class="h6">Reminders</legend>
+    <div class="form-check mb-2">
+      <%= form.check_box :notifications_repeat, class: "form-check-input",
+            data: { reminder_target: "toggle", action: "reminder#update" } %>
+      <%= form.label :notifications_repeat, "Keep reminding invitees who haven't responded", class: "form-check-label" %>
+    </div>
+    <div class="input-group">
+      <%= form.label :notification_interval_value, "Every", class: "input-group-text" %>
+      <%= form.number_field :notification_interval_value, min: 1, step: 1,
+            value: event.notification_interval_value || 1, data: { reminder_target: "field" },
+            class: [ "form-control", ("is-invalid" if event.errors[:notification_interval].any?) ] %>
+      <%= form.select :notification_interval_unit, Event::INTERVAL_UNITS.keys.map { |unit| [ unit, unit ] },
+            { selected: event.notification_interval ? event.notification_interval_unit : "days" },
+            class: "form-select", "aria-label": "Interval unit", data: { reminder_target: "field" } %>
+      <% if event.errors[:notification_interval].any? %>
+        <div class="invalid-feedback"><%= event.errors[:notification_interval].to_sentence %></div>
+      <% end %>
+    </div>
+    <div class="form-text">Reminders stop once an invitee responds or the event starts. Nothing is sent between 9pm and 8am.</div>
+  </fieldset>
   <%= form.submit submit_label, class: "btn btn-primary" %>
   <%= link_to "Cancel", cancel_path, class: "btn btn-link" %>
 <% end %>

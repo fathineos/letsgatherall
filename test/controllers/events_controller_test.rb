@@ -148,4 +148,47 @@ class EventsControllerTest < ActionDispatch::IntegrationTest
     assert_response :not_found
     assert_equal "Team Offsite", events(:two).reload.name
   end
+
+  test "forms offer the reminder options" do
+    sign_in_as users(:one)
+
+    get new_event_path
+    assert_select "input[type=checkbox][name='event[notifications_repeat]']:not([checked])"
+    assert_select "input[name='event[notification_interval_value]'][value='1']"
+    assert_select "select[name='event[notification_interval_unit]'] option[selected]", "days"
+
+    get edit_event_path(events(:two))
+    assert_response :not_found
+
+    events(:one).update!(notifications_repeat: true, notification_interval: 36)
+    get edit_event_path(events(:one))
+    assert_select "input[type=checkbox][name='event[notifications_repeat]'][checked]"
+    assert_select "input[name='event[notification_interval_value]'][value='36']"
+    assert_select "select[name='event[notification_interval_unit]'] option[selected]", "hours"
+  end
+
+  test "update saves the reminder options and the event page shows them" do
+    sign_in_as users(:one)
+
+    get event_path(events(:one))
+    assert_select "#reminders", /Not repeated/
+
+    patch event_path(events(:one)), params: { event: {
+      notifications_repeat: "1", notification_interval_value: "2", notification_interval_unit: "days" } }
+
+    assert_redirected_to event_path(events(:one))
+    assert_equal 48, events(:one).reload.notification_interval
+    follow_redirect!
+    assert_select "#reminders", /Every 2 days\s+to invitees who haven't responded/
+  end
+
+  test "update rejects repeating reminders without a valid interval" do
+    sign_in_as users(:one)
+    patch event_path(events(:one)), params: { event: {
+      notifications_repeat: "1", notification_interval_value: "0", notification_interval_unit: "hours" } }
+
+    assert_response :unprocessable_entity
+    assert_select ".invalid-feedback", "must be a whole number greater than 0"
+    assert_not events(:one).reload.notifications_repeat?
+  end
 end

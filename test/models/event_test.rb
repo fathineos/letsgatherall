@@ -53,4 +53,35 @@ class EventTest < ActiveSupport::TestCase
     assert_equal 4, counted.invitations_count
     assert_equal [ 1, 1, 1 ], [ counted.yes_count, counted.no_count, counted.tentative_count ]
   end
+
+  test "reminder interval is entered as a value and unit and stored in hours" do
+    event = Event.new(name: "Picnic", starts_at: 1.day.from_now, notifications_repeat: true,
+                      notification_interval_value: "2", notification_interval_unit: "days")
+
+    assert event.valid?
+    assert_equal 48, event.notification_interval
+
+    event.assign_attributes(notification_interval_value: "5", notification_interval_unit: "hours")
+    assert event.valid?
+    assert_equal 5, event.notification_interval
+  end
+
+  test "reminder interval reads back in the largest whole unit" do
+    assert_equal [ 2, "days" ], Event.new(notification_interval: 48).then { |e| [ e.notification_interval_value, e.notification_interval_unit ] }
+    assert_equal [ 36, "hours" ], Event.new(notification_interval: 36).then { |e| [ e.notification_interval_value, e.notification_interval_unit ] }
+  end
+
+  test "repeating reminders need a positive whole interval" do
+    event = Event.new(name: "Picnic", starts_at: 1.day.from_now, notifications_repeat: true)
+    assert_not event.valid?
+
+    [ "", "0", "-1", "1.5", "abc" ].each do |value|
+      event.notification_interval_value = value
+      assert_not event.valid?, "#{value.inspect} should be invalid"
+      assert_includes event.errors[:notification_interval], "must be a whole number greater than 0"
+    end
+
+    event.notifications_repeat = false
+    assert event.valid?
+  end
 end

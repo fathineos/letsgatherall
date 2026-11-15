@@ -60,4 +60,22 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
     assert_select "#events", false
     assert_select "p", /haven't created any events/
   end
+
+  test "shows a bell next to the title of events with repeating reminders" do
+    sign_in_as users(:one)
+    with_bell = users(:one).created_events.create!(name: "Reminded", starts_at: 1.day.from_now,
+                                                   notifications_repeat: true, notification_interval: 48)
+
+    get root_path
+    assert_select "#events .reminder-bell", 1
+    assert_select ".card-title", text: /Reminded/ do
+      assert_select ".reminder-bell[title='Reminders every 2 days'] .bi-bell-fill"
+    end
+
+    get event_path(with_bell)
+    assert_select "h1 .reminder-bell"
+
+    get event_path(events(:one))
+    assert_select "h1 .reminder-bell", false
+  end
 end

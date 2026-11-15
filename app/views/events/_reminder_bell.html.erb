@@ -1,0 +1,7 @@
+<% if event.notifications_repeat? %>
+  <% label = "Reminders every #{pluralize event.notification_interval_value, event.notification_interval_unit.singularize}" %>
+  <span class="reminder-bell text-body-secondary small ms-1" title="<%= label %>">
+    <i class="bi bi-bell-fill" aria-hidden="true"></i>
+    <span class="visually-hidden"><%= label %></span>
+  </span>
+<% end %>
