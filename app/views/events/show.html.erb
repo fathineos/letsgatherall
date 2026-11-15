@@ -1,0 +1,22 @@
+<% content_for :title, @event.name %>
+<h1 class="h3 mb-3"><%= @event.name %></h1>
+
+<dl class="row">
+  <dt class="col-sm-3">Starts at</dt>
+  <dd class="col-sm-9"><%= l @event.starts_at, format: :long %></dd>
+
+  <% if @event.duration_minutes %>
+    <dt class="col-sm-3">Duration</dt>
+    <dd class="col-sm-9"><%= pluralize @event.duration_minutes, "minute" %></dd>
+  <% end %>
+
+  <% if @event.location.present? %>
+    <dt class="col-sm-3">Location</dt>
+    <dd class="col-sm-9"><%= @event.location %></dd>
+  <% end %>
+
+  <% if @event.description.present? %>
+    <dt class="col-sm-3">Description</dt>
+    <dd class="col-sm-9"><%= simple_format @event.description %></dd>
+  <% end %>
+</dl>

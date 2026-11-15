@@ -1,6 +1,7 @@
 <h1>Letsgatherall</h1>
 <% if authenticated? %>
   <p class="lead">Signed in as <strong><%= Current.user.name %></strong>.</p>
+  <%= link_to "Create event", new_event_path, class: "btn btn-primary" %>
 <% else %>
   <p class="lead">Create events and invite people to respond.</p>
   <%= link_to "Sign up", new_user_path, class: "btn btn-primary" %>
