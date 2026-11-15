@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_09_21_205344) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_15_100000) do
   create_table "event_administrations", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.integer "event_id", null: false
@@ -44,6 +44,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_09_21_205344) do
     t.string "status"
     t.string "token"
     t.datetime "updated_at", null: false
+    t.index ["event_id", "invitee_id"], name: "index_invitations_on_event_id_and_invitee_id", unique: true
     t.index ["event_id"], name: "index_invitations_on_event_id"
     t.index ["invitee_id"], name: "index_invitations_on_invitee_id"
     t.index ["inviter_id"], name: "index_invitations_on_inviter_id"
