@@ -1,0 +1,79 @@
+require "test_helper"
+
+class EventsControllerTest < ActionDispatch::IntegrationTest
+  def valid_params
+    { event: { name: "Picnic", description: "Bring snacks", location: "Park",
+               starts_at: "2027-05-01T12:30", duration_minutes: 90 } }
+  end
+
+  test "new requires authentication" do
+    get new_event_path
+    assert_redirected_to new_session_path
+  end
+
+  test "new renders the form" do
+    sign_in_as users(:one)
+    get new_event_path
+
+    assert_response :success
+    %w[name description location starts_at duration_minutes].each do |field|
+      assert_select "[name='event[#{field}]']"
+    end
+    assert_select "[name='event[notification_interval]']", false
+  end
+
+  test "create requires authentication" do
+    assert_no_difference "Event.count" do
+      post events_path, params: valid_params
+    end
+    assert_redirected_to new_session_path
+  end
+
+  test "create saves the event for the current user" do
+    sign_in_as users(:one)
+
+    assert_difference "Event.count", 1 do
+      post events_path, params: valid_params
+    end
+
+    event = Event.order(:id).last
+    assert_redirected_to event_path(event)
+    assert_equal users(:one), event.creator
+    assert_equal "Picnic", event.name
+    assert_equal Time.zone.local(2027, 5, 1, 12, 30), event.starts_at
+    assert_equal 90, event.duration_minutes
+  end
+
+  test "create ignores a creator_id param" do
+    sign_in_as users(:one)
+    post events_path, params: { event: valid_params[:event].merge(creator_id: users(:two).id) }
+
+    assert_equal users(:one), Event.order(:id).last.creator
+  end
+
+  test "create with invalid data re-renders the form" do
+    sign_in_as users(:one)
+
+    assert_no_difference "Event.count" do
+      post events_path, params: { event: valid_params[:event].merge(name: "", starts_at: "") }
+    end
+
+    assert_response :unprocessable_entity
+    assert_select ".invalid-feedback", 2
+  end
+
+  test "show renders the creator's event" do
+    sign_in_as users(:one)
+    get event_path(events(:one))
+
+    assert_response :success
+    assert_select "h1", events(:one).name
+  end
+
+  test "show hides other users' events" do
+    sign_in_as users(:one)
+    get event_path(events(:two))
+
+    assert_response :not_found
+  end
+end

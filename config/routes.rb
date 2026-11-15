@@ -6,6 +6,7 @@ Rails.application.routes.draw do
   get "sign_up", to: "users#new", as: :new_user
   get "sign_in", to: "sessions#new"
   resources :passwords, param: :token, only: %i[ new create edit update ]
+  resources :events, only: %i[ new create show ]
   # Define your application routes per the DSL in https://guides.rubyonrails.org/routing.html
 
   # Reveal health status on /up that returns 200 if the app boots with no exceptions, otherwise 500.
