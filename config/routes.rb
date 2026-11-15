@@ -6,7 +6,7 @@ Rails.application.routes.draw do
   get "sign_up", to: "users#new", as: :new_user
   get "sign_in", to: "sessions#new"
   resources :passwords, param: :token, only: %i[ new create edit update ]
-  resources :events, only: %i[ new create show ] do
+  resources :events, except: :index do
     resources :invitations, only: :create
   end
   # Define your application routes per the DSL in https://guides.rubyonrails.org/routing.html

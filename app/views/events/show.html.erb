@@ -21,7 +21,11 @@
   <% end %>
 </dl>
 
-<h2 class="h4 mt-4">Invitees</h2>
+<%= link_to edit_event_path(@event), class: "btn btn-outline-primary" do %>
+  <i class="bi bi-pencil" aria-hidden="true"></i> Edit
+<% end %>
+
+<h2 class="h4 mt-4" id="invitees">Invitees</h2>
 
 <%= form_with url: event_invitations_path(@event), class: "mb-4" do |form| %>
   <div class="mb-3">

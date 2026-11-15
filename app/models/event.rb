@@ -9,6 +9,25 @@ class Event < ApplicationRecord
   validates :name, :starts_at, presence: true
   validates :duration_minutes, numericality: { only_integer: true, greater_than: 0 }, allow_nil: true
 
+  # Adds invitations_count (everyone invited) and yes_count, no_count and
+  # tentative_count (their responses) to each event in a single query.
+  scope :with_response_counts, -> {
+    counts = Invitation.statuses.values.map do |status|
+      "COUNT(CASE WHEN invitations.status = #{connection.quote(status)} THEN 1 END) AS #{status}_count"
+    end
+
+    left_joins(:invitations).group(:id)
+      .select("events.*", "COUNT(invitations.id) AS invitations_count", *counts)
+  }
+
+  def ends_at
+    starts_at + duration_minutes.to_i.minutes
+  end
+
+  def expired?
+    ends_at.past?
+  end
+
   InviteResult = Struct.new(:added, :already_invited, :invalid) do
     def empty? = to_a.all?(&:empty?)
   end

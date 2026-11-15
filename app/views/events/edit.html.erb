@@ -1,0 +1,8 @@
+<% content_for :title, "Edit #{@event.name_was}" %>
+<div class="row justify-content-center">
+  <div class="col-md-8 col-lg-6">
+    <h1 class="h3 mb-3">Edit event</h1>
+
+    <%= render "form", event: @event, submit_label: "Save changes", cancel_path: event_path(@event) %>
+  </div>
+</div>

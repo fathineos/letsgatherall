@@ -3,24 +3,6 @@
   <div class="col-md-8 col-lg-6">
     <h1 class="h3 mb-3">Create an event</h1>
 
-    <%= form_with model: @event do |form| %>
-      <% [
-        [ :name, :text_field, "Name", { required: true, autofocus: true } ],
-        [ :description, :text_area, "Description", { rows: 4 } ],
-        [ :location, :text_field, "Location", {} ],
-        [ :starts_at, :datetime_local_field, "Starts at", { required: true } ],
-        [ :duration_minutes, :number_field, "Duration (minutes)", { min: 1, step: 1 } ]
-      ].each do |field, type, label, options| %>
-        <div class="mb-3">
-          <%= form.label field, label, class: "form-label" %>
-          <%= form.public_send type, field, class: [ "form-control", ("is-invalid" if @event.errors[field].any?) ], **options %>
-          <% if @event.errors[field].any? %>
-            <div class="invalid-feedback"><%= @event.errors[field].to_sentence %></div>
-          <% end %>
-        </div>
-      <% end %>
-      <%= form.submit "Add invitees", class: "btn btn-primary" %>
-      <%= link_to "Cancel", root_path, class: "btn btn-link" %>
-    <% end %>
+    <%= render "form", event: @event, submit_label: "Add invitees", cancel_path: root_path %>
   </div>
 </div>
