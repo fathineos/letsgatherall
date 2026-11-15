@@ -17,7 +17,7 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "#events .card", 1
     assert_select ".card", text: /Birthday Party/ do
-      assert_select "time", "October 01, 2026 18:00"
+      assert_select "time", I18n.l(events(:one).starts_at, format: :long)
       { "Invited" => 3, "Accepted" => 1, "Declined" => 0, "Tentative" => 0 }.each do |label, count|
         assert_select ".response-count[title='#{label}']", /\A\s*#{label}:\s+#{count}\s*\z/
       end
