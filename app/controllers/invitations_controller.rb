@@ -6,6 +6,19 @@ class InvitationsController < ApplicationController
     redirect_to event, **flash_for(result)
   end
 
+  # Emails the invitation again to an invitee who hasn't responded.
+  def resend
+    event = Current.user.created_events.find(params[:event_id])
+    invitation = event.invitations.find(params[:id])
+
+    if invitation.status
+      redirect_to event, alert: "#{invitation.invitee.email} has already responded."
+    else
+      invitation.send_invitation
+      redirect_to event, notice: "Invitation sent to #{invitation.invitee.email}."
+    end
+  end
+
   private
     def flash_for(result)
       problems = []

@@ -1,0 +1,10 @@
+Can you make it to the <%= @event.name %>?
+
+<% if @event.location.present? -%>
+Where: <%= @event.location %>
+<% end -%>
+When: <%= l @event.starts_at, format: :long %>
+
+<% Invitation::ANSWER_LABELS.each do |answer, label| -%>
+<%= label %>: <%= rsvp_url(@invitation.token, answer: answer) %>
+<% end -%>

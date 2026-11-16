@@ -9,18 +9,32 @@ class EventMailerTest < ActionMailer::TestCase
     assert_equal [ "invitee@example.com" ], mail.to
     assert_equal [ "creator@example.com" ], mail.reply_to
     assert_equal "You're invited to Birthday Party", mail.subject
-    [ mail.html_part, mail.text_part ].each do |part|
-      assert_includes part.body.to_s, "Creator One invited you to"
-      assert_includes part.body.to_s, "Community Hall"
-      assert_includes part.body.to_s, "A fun event"
+  end
+
+  test "reminder has its own subject" do
+    assert_equal "Reminder: can you make it to Birthday Party?", EventMailer.reminder(@invitation).subject
+  end
+
+  test "both emails ask the question and link each answer to the RSVP page" do
+    %i[ invitation reminder ].each do |email|
+      mail = EventMailer.public_send(email, @invitation)
+
+      assert_includes mail.text_part.body.to_s, "Can you make it to the Birthday Party?"
+      assert_includes mail.text_part.body.to_s, "Where: Community Hall"
+      assert_includes mail.text_part.body.to_s, "When: October 01, 2026 21:00"
+      assert_includes mail.text_part.body.to_s, "Maybe: http://example.com/rsvps/token_one?answer=tentative"
+
+      html = Nokogiri::HTML5(mail.html_part.body.to_s)
+      assert_equal %w[ Yes No Maybe ], html.css("a").map(&:text)
+      assert_equal "http://example.com/rsvps/token_one?answer=yes", html.at_css("a")[:href]
     end
   end
 
-  test "reminder asks for a response" do
-    mail = EventMailer.reminder(@invitation)
+  test "leaves out the location when the event has none" do
+    @invitation.event.update!(location: "")
+    mail = EventMailer.invitation(@invitation)
 
-    assert_equal [ "invitee@example.com" ], mail.to
-    assert_equal "Reminder: can you make it to Birthday Party?", mail.subject
-    assert_includes mail.text_part.body.to_s, "Creator One is still waiting to hear"
+    assert_not_includes mail.text_part.body.to_s, "Where"
+    assert_not_includes mail.html_part.body.to_s, "Where"
   end
 end
