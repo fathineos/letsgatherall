@@ -22,6 +22,7 @@ class InvitationsControllerTest < ActionDispatch::IntegrationTest
       end
     end
     assert_enqueued_email_with EventMailer, :invitation, args: [ @event.invitations.last ]
+    assert_equal 3, @event.notification_logs.where(notification_type: "invitation").count
 
     assert_redirected_to event_path(@event)
     assert_equal "Added 3 invitees.", flash[:notice]
@@ -61,6 +62,54 @@ class InvitationsControllerTest < ActionDispatch::IntegrationTest
       post event_invitations_path(events(:two)), params: { emails: "a@example.com" }
     end
     assert_response :not_found
+  end
+
+  test "resend emails an invitee who hasn't responded and logs it" do
+    sign_in_as users(:one)
+    @event.invite("anna@example.com", inviter: users(:one))
+    invitation = @event.invitations.last
+
+    travel 1.day
+    freeze_time
+    assert_enqueued_emails 1 do
+      post resend_event_invitation_path(@event, invitation)
+    end
+
+    assert_enqueued_email_with EventMailer, :invitation, args: [ invitation ]
+    assert_redirected_to event_path(@event)
+    assert_equal "Invitation sent to anna@example.com.", flash[:notice]
+    assert_equal 2, invitation.notification_logs.where(notification_type: "invitation").count
+    assert_equal Time.current, @event.last_emailed_at
+  end
+
+  test "resend does nothing for an invitee who has responded" do
+    sign_in_as users(:one)
+
+    assert_no_enqueued_emails do
+      post resend_event_invitation_path(@event, invitations(:one))
+    end
+    assert_equal "#{users(:two).email} has already responded.", flash[:alert]
+  end
+
+  test "resend is limited to the creator's events" do
+    sign_in_as users(:one)
+
+    assert_no_enqueued_emails do
+      post resend_event_invitation_path(events(:two), invitations(:two))
+    end
+    assert_response :not_found
+  end
+
+  test "event page offers to send the invitation only to invitees without a response" do
+    sign_in_as users(:one)
+    post event_invitations_path(@event), params: { emails: "anna@example.com" }
+    get event_path(@event)
+
+    assert_select "#invitations li", 2
+    assert_select "#invitations li button", 1
+    assert_select "li", text: /anna@example.com/ do
+      assert_select "button", text: /Send invitation/
+    end
   end
 
   test "event page colours invitees by whether they have an account" do

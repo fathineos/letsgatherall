@@ -1,0 +1,12 @@
+<p>Can you make it to the <strong><%= @event.name %></strong>?</p>
+
+<p>
+  <% if @event.location.present? %>
+    <strong>Where:</strong> <%= @event.location %><br>
+  <% end %>
+  <strong>When:</strong> <%= l @event.starts_at, format: :long %>
+</p>
+
+<p>
+  <%= safe_join Invitation::ANSWER_LABELS.map { |answer, label| link_to label, rsvp_url(@invitation.token, answer: answer) }, " | " %>
+</p>

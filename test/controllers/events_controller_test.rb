@@ -192,17 +192,21 @@ class EventsControllerTest < ActionDispatch::IntegrationTest
     assert_not events(:one).reload.notifications_repeat?
   end
 
-  test "show displays when the last reminder was sent" do
+  test "show displays when the last invitation or reminder was sent" do
     sign_in_as users(:one)
     sent_at = Time.zone.local(2026, 9, 20, 10, 15)
     events(:one).notification_logs.create!(notification_type: "reminder", sent_at: sent_at)
-    events(:one).notification_logs.create!(notification_type: "response", sent_at: sent_at + 1.day)
+    events(:one).notification_logs.create!(notification_type: "response", sent_at: sent_at + 2.days)
 
     get event_path(events(:one))
-    assert_select "#last-reminder", /Last reminder sent\s+September 20, 2026 10:15/
+    assert_select "#last-emailed", /Last invitation or reminder sent\s+September 20, 2026 10:15/
+
+    events(:one).notification_logs.create!(notification_type: "invitation", sent_at: sent_at + 1.day)
+    get event_path(events(:one))
+    assert_select "#last-emailed", /Last invitation or reminder sent\s+September 21, 2026 10:15/
 
     events(:one).notification_logs.destroy_all
     get event_path(events(:one))
-    assert_select "#last-reminder", /No reminder sent yet/
+    assert_select "#last-emailed", /No invitation or reminder sent yet/
   end
 end

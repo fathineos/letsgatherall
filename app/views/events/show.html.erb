@@ -31,11 +31,11 @@
     <% else %>
       Not repeated
     <% end %>
-    <div class="small text-body-secondary" id="last-reminder">
-      <% if (last_reminder_at = @event.last_reminder_at) %>
-        Last reminder sent <%= tag.time l(last_reminder_at, format: :long), datetime: last_reminder_at.iso8601 %>
+    <div class="small text-body-secondary" id="last-emailed">
+      <% if (last_emailed_at = @event.last_emailed_at) %>
+        Last invitation or reminder sent <%= tag.time l(last_emailed_at, format: :long), datetime: last_emailed_at.iso8601 %>
       <% else %>
-        No reminder sent yet
+        No invitation or reminder sent yet
       <% end %>
     </div>
   </dd>
@@ -71,7 +71,14 @@
           <%= invitee.email %>
           <span class="visually-hidden">(<%= invitee.password_set? ? "has an account" : "no account yet" %>)</span>
         </span>
-        <span class="badge text-bg-light"><%= invitation.status&.humanize || "No response" %></span>
+        <span class="d-flex align-items-center gap-2">
+          <span class="badge text-bg-light"><%= Invitation::ANSWER_LABELS[invitation.status] || "No response" %></span>
+          <% unless invitation.status %>
+            <%= button_to resend_event_invitation_path(@event, invitation), class: "btn btn-outline-primary btn-sm" do %>
+              <i class="bi bi-envelope" aria-hidden="true"></i> Send invitation
+            <% end %>
+          <% end %>
+        </span>
       </li>
     <% end %>
   </ul>

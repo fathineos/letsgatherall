@@ -31,9 +31,9 @@ class Event < ApplicationRecord
     notification_interval && notification_interval / INTERVAL_UNITS.fetch(notification_interval_unit)
   end
 
-  # When a reminder was last sent to any of this event's invitees.
-  def last_reminder_at
-    notification_logs.where(notification_type: "reminder").maximum(:sent_at)
+  # When an invitation or reminder was last sent to any of this event's invitees.
+  def last_emailed_at
+    notification_logs.emails.maximum(:sent_at)
   end
 
   # Adds invitations_count (everyone invited) and yes_count, no_count and
@@ -51,16 +51,15 @@ class Event < ApplicationRecord
   scope :reminding, -> { where(notifications_repeat: true, starts_at: Time.current..) }
 
   # Emails every invitee who hasn't responded and hasn't heard from us (the
-  # invitation or a reminder) for a full reminder interval.
+  # invitation, a manual resend or a reminder) for a full reminder interval.
   def send_due_reminders(now: Time.current)
     cutoff = now - notification_interval.hours
-    reminders = notification_logs.where(notification_type: "reminder")
-    last_reminded = reminders.group(:invitation_id).maximum(:sent_at)
+    last_emailed = notification_logs.emails.group(:invitation_id).maximum(:sent_at)
 
     invitations.where(status: nil).each do |invitation|
-      next if (last_reminded[invitation.id] || invitation.created_at) > cutoff
+      next if (last_emailed[invitation.id] || invitation.created_at) > cutoff
 
-      reminders.create!(invitation: invitation, sent_at: now)
+      notification_logs.create!(invitation: invitation, notification_type: "reminder", sent_at: now)
       EventMailer.reminder(invitation).deliver_later
     end
   end
@@ -89,7 +88,7 @@ class Event < ApplicationRecord
       invitation = invitations.build(invitee: invitee, inviter: inviter)
       next result.already_invited << email unless invitation.save
 
-      EventMailer.invitation(invitation).deliver_later
+      invitation.send_invitation
       result.added << email
     end
 

@@ -1,22 +1,19 @@
+# Both emails ask the same question and link to the RSVP page; only the
+# subject differs.
 class EventMailer < ApplicationMailer
   def invitation(invitation)
-    prepare invitation
-    mail subject: "You're invited to #{@event.name}"
+    rsvp invitation, subject: "You're invited to #{invitation.event.name}"
   end
 
   def reminder(invitation)
-    prepare invitation
-    mail subject: "Reminder: can you make it to #{@event.name}?"
+    rsvp invitation, subject: "Reminder: can you make it to #{invitation.event.name}?"
   end
 
   private
-    # Replies go to the inviter, which is how invitees respond for now.
-    def prepare(invitation)
+    def rsvp(invitation, subject:)
       @invitation = invitation
       @event = invitation.event
-      @inviter = invitation.inviter
-      @inviter_name = @inviter.name.presence || @inviter.email
 
-      headers to: invitation.invitee.email, reply_to: @inviter.email
+      mail subject: subject, to: invitation.invitee.email, reply_to: invitation.inviter.email, template_name: "rsvp"
     end
 end

@@ -22,8 +22,8 @@ class SendRemindersJobTest < ActiveJob::TestCase
     end
 
     assert_enqueued_email_with EventMailer, :reminder, args: [ @anna ]
-    assert_equal NOON, @event.last_reminder_at
-    assert_equal [ @anna ], @event.notification_logs.map(&:invitation)
+    assert_equal NOON, @event.last_emailed_at
+    assert_equal [ @anna ], @event.notification_logs.where(notification_type: "reminder").map(&:invitation)
   end
 
   test "waits a full interval after the invitation and between reminders" do
@@ -36,6 +36,15 @@ class SendRemindersJobTest < ActiveJob::TestCase
 
     travel_to NOON + 1.day
     assert_enqueued_emails(3) { SendRemindersJob.perform_now }
+  end
+
+  test "waits a full interval after a manual resend" do
+    travel_to NOON - 2.hours
+    @anna.send_invitation
+
+    travel_to NOON
+    assert_enqueued_emails(1) { SendRemindersJob.perform_now }
+    assert_enqueued_email_with EventMailer, :reminder, args: [ @ben ]
   end
 
   test "sends nothing during the quiet hours" do
