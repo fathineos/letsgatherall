@@ -191,4 +191,18 @@ class EventsControllerTest < ActionDispatch::IntegrationTest
     assert_select ".invalid-feedback", "must be a whole number greater than 0"
     assert_not events(:one).reload.notifications_repeat?
   end
+
+  test "show displays when the last reminder was sent" do
+    sign_in_as users(:one)
+    sent_at = Time.zone.local(2026, 9, 20, 10, 15)
+    events(:one).notification_logs.create!(notification_type: "reminder", sent_at: sent_at)
+    events(:one).notification_logs.create!(notification_type: "response", sent_at: sent_at + 1.day)
+
+    get event_path(events(:one))
+    assert_select "#last-reminder", /Last reminder sent\s+September 20, 2026 10:15/
+
+    events(:one).notification_logs.destroy_all
+    get event_path(events(:one))
+    assert_select "#last-reminder", /No reminder sent yet/
+  end
 end

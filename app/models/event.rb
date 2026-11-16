@@ -31,6 +31,11 @@ class Event < ApplicationRecord
     notification_interval && notification_interval / INTERVAL_UNITS.fetch(notification_interval_unit)
   end
 
+  # When a reminder was last sent to any of this event's invitees.
+  def last_reminder_at
+    notification_logs.where(notification_type: "reminder").maximum(:sent_at)
+  end
+
   # Adds invitations_count (everyone invited) and yes_count, no_count and
   # tentative_count (their responses) to each event in a single query.
   scope :with_response_counts, -> {
