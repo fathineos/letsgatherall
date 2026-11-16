@@ -31,8 +31,8 @@ Rails.application.configure do
   # Store uploaded files on the local file system (see config/storage.yml for options).
   config.active_storage.service = :local
 
-  # Don't care if the mailer can't send.
-  config.action_mailer.raise_delivery_errors = false
+  # Without SMTP credentials there is nowhere to send mail, so don't care if it fails.
+  config.action_mailer.raise_delivery_errors = Rails.application.credentials.smtp.present?
 
   # Make template changes take effect immediately.
   config.action_mailer.perform_caching = false

@@ -1,6 +1,8 @@
 require "test_helper"
 
 class InvitationsControllerTest < ActionDispatch::IntegrationTest
+  include ActionMailer::TestHelper
+
   setup { @event = events(:one) }
 
   test "create requires authentication" do
@@ -13,10 +15,13 @@ class InvitationsControllerTest < ActionDispatch::IntegrationTest
   test "create adds many invitees at once" do
     sign_in_as users(:one)
 
-    assert_difference -> { @event.invitations.count } => 3, -> { User.count } => 2 do
-      post event_invitations_path(@event),
-           params: { emails: "Anna@Example.com, ben@example.com\n#{users(:one).email}" }
+    assert_enqueued_emails 3 do
+      assert_difference -> { @event.invitations.count } => 3, -> { User.count } => 2 do
+        post event_invitations_path(@event),
+             params: { emails: "Anna@Example.com, ben@example.com\n#{users(:one).email}" }
+      end
     end
+    assert_enqueued_email_with EventMailer, :invitation, args: [ @event.invitations.last ]
 
     assert_redirected_to event_path(@event)
     assert_equal "Added 3 invitees.", flash[:notice]
@@ -28,9 +33,11 @@ class InvitationsControllerTest < ActionDispatch::IntegrationTest
   test "create reports duplicates and invalid addresses" do
     sign_in_as users(:one)
 
-    assert_difference "Invitation.count", 1 do
-      post event_invitations_path(@event),
-           params: { emails: "#{users(:two).email}; not-an-email new@example.com new@example.com" }
+    assert_enqueued_emails 1 do
+      assert_difference "Invitation.count", 1 do
+        post event_invitations_path(@event),
+             params: { emails: "#{users(:two).email}; not-an-email new@example.com new@example.com" }
+      end
     end
 
     assert_equal "Added 1 invitee.", flash[:notice]

@@ -1,0 +1,8 @@
+When: <%= l @event.starts_at, format: :long %>
+<% if @event.location.present? -%>
+Where: <%= @event.location %>
+<% end -%>
+<% if @event.description.present? -%>
+
+<%= @event.description %>
+<% end -%>

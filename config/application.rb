@@ -34,6 +34,21 @@ module Letsgatherall
     # in config/environments, which are processed later.
     #
     config.time_zone = "Athens"
+
+    # Email goes out through Gmail once smtp.user_name (the Gmail address) and
+    # smtp.password (a Google app password) are set with bin/rails credentials:edit.
+    if (smtp = credentials.smtp)
+      config.action_mailer.delivery_method = :smtp
+      config.action_mailer.raise_delivery_errors = true
+      config.action_mailer.smtp_settings = {
+        address: "smtp.gmail.com",
+        port: 587,
+        user_name: smtp[:user_name],
+        password: smtp[:password],
+        authentication: :plain,
+        enable_starttls: true
+      }
+    end
     # config.eager_load_paths << Rails.root.join("extras")
   end
 end
