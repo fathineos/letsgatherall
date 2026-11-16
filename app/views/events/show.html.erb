@@ -31,6 +31,13 @@
     <% else %>
       Not repeated
     <% end %>
+    <div class="small text-body-secondary" id="last-reminder">
+      <% if (last_reminder_at = @event.last_reminder_at) %>
+        Last reminder sent <%= tag.time l(last_reminder_at, format: :long), datetime: last_reminder_at.iso8601 %>
+      <% else %>
+        No reminder sent yet
+      <% end %>
+    </div>
   </dd>
 </dl>
 
