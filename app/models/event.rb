@@ -47,6 +47,24 @@ class Event < ApplicationRecord
       .select("events.*", "COUNT(invitations.id) AS invitations_count", *counts)
   }
 
+  # Upcoming events that keep reminding invitees who haven't responded.
+  scope :reminding, -> { where(notifications_repeat: true, starts_at: Time.current..) }
+
+  # Emails every invitee who hasn't responded and hasn't heard from us (the
+  # invitation or a reminder) for a full reminder interval.
+  def send_due_reminders(now: Time.current)
+    cutoff = now - notification_interval.hours
+    reminders = notification_logs.where(notification_type: "reminder")
+    last_reminded = reminders.group(:invitation_id).maximum(:sent_at)
+
+    invitations.where(status: nil).each do |invitation|
+      next if (last_reminded[invitation.id] || invitation.created_at) > cutoff
+
+      reminders.create!(invitation: invitation, sent_at: now)
+      EventMailer.reminder(invitation).deliver_later
+    end
+  end
+
   def ends_at
     starts_at + duration_minutes.to_i.minutes
   end
@@ -69,7 +87,10 @@ class Event < ApplicationRecord
 
       invitee = User.create_with(name: nil).find_or_create_by!(email: email)
       invitation = invitations.build(invitee: invitee, inviter: inviter)
-      (invitation.save ? result.added : result.already_invited) << email
+      next result.already_invited << email unless invitation.save
+
+      EventMailer.invitation(invitation).deliver_later
+      result.added << email
     end
 
     result
