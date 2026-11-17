@@ -84,4 +84,11 @@ class EventTest < ActiveSupport::TestCase
     event.notifications_repeat = false
     assert event.valid?
   end
+
+  test "minimum accepted is optional but must be a positive whole number" do
+    event = events(:one)
+
+    [ nil, 1, 5 ].each { |value| assert event.tap { _1.min_accepted = value }.valid? }
+    [ 0, -1, 1.5 ].each { |value| assert_not event.tap { _1.min_accepted = value }.valid? }
+  end
 end

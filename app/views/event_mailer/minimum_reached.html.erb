@@ -1,0 +1,14 @@
+<p>Good news: enough people have said yes, so <strong><%= @event.name %></strong> is happening!</p>
+
+<p>
+  <%= @event.accepted_count %> of the <%= @event.min_accepted %> needed have accepted.
+</p>
+
+<p>
+  <% if @event.location.present? %>
+    <strong>Where:</strong> <%= @event.location %><br>
+  <% end %>
+  <strong>When:</strong> <%= l @event.starts_at, format: :long %>
+</p>
+
+<p>Need to change your answer? <%= link_to "Update your response", rsvp_url(@invitation.token) %></p>

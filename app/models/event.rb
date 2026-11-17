@@ -8,6 +8,7 @@ class Event < ApplicationRecord
 
   validates :name, :starts_at, presence: true
   validates :duration_minutes, numericality: { only_integer: true, greater_than: 0 }, allow_nil: true
+  validates :min_accepted, numericality: { only_integer: true, greater_than: 0 }, allow_nil: true
 
   # Reminder intervals are stored in hours and entered as a number plus a unit.
   INTERVAL_UNITS = { "hours" => 1, "days" => 24 }.freeze
@@ -61,6 +62,27 @@ class Event < ApplicationRecord
 
       notification_logs.create!(invitation: invitation, notification_type: "reminder", sent_at: now)
       EventMailer.reminder(invitation).deliver_later
+    end
+  end
+
+  def accepted_count
+    invitations.yes.count
+  end
+
+  def min_accepted_reached?
+    min_accepted.present? && accepted_count >= min_accepted
+  end
+
+  # Tells every invitee when the number of "yes" answers crosses the minimum:
+  # once it is reached, and again if someone backs out and it is lost.
+  def announce_minimum_change(accepted_before)
+    return if min_accepted.blank? || expired?
+
+    accepted_after = accepted_count
+    if accepted_before < min_accepted && accepted_after >= min_accepted
+      invitations.includes(:invitee).each { |invitation| EventMailer.minimum_reached(invitation).deliver_later }
+    elsif accepted_before >= min_accepted && accepted_after < min_accepted
+      invitations.includes(:invitee).each { |invitation| EventMailer.minimum_lost(invitation).deliver_later }
     end
   end
 

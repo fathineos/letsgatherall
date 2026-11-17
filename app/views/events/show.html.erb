@@ -13,6 +13,14 @@
     <dd class="col-sm-9"><%= pluralize @event.duration_minutes, "minute" %></dd>
   <% end %>
 
+  <% if @event.min_accepted %>
+    <dt class="col-sm-3">Minimum accepted</dt>
+    <dd class="col-sm-9" id="min-accepted">
+      <%= @event.min_accepted %>
+      <span class="text-body-secondary">(<%= @invitations.count(&:yes?) %> accepted so far)</span>
+    </dd>
+  <% end %>
+
   <% if @event.location.present? %>
     <dt class="col-sm-3">Location</dt>
     <dd class="col-sm-9"><%= @event.location %></dd>

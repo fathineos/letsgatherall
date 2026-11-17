@@ -209,4 +209,16 @@ class EventsControllerTest < ActionDispatch::IntegrationTest
     get event_path(events(:one))
     assert_select "#last-emailed", /No invitation or reminder sent yet/
   end
+
+  test "min_accepted is saved and shown on the event page and card" do
+    sign_in_as users(:one)
+    patch event_path(events(:one)), params: { event: { min_accepted: 3 } }
+    assert_equal 3, events(:one).reload.min_accepted
+
+    follow_redirect!
+    assert_select "#min-accepted", /3/
+
+    get root_path
+    assert_select "#events .response-count", /1\/3/
+  end
 end

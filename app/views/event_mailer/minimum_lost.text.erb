@@ -1,0 +1,10 @@
+Someone has backed out, so <%= @event.name %> no longer has enough people.
+
+Only <%= @event.accepted_count %> of the <%= @event.min_accepted %> needed have accepted. The event will only happen if more people say yes.
+
+<% if @event.location.present? -%>
+Where: <%= @event.location %>
+<% end -%>
+When: <%= l @event.starts_at, format: :long %>
+
+Can you make it? <%= rsvp_url(@invitation.token) %>
