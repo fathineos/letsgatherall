@@ -1,0 +1,15 @@
+<%# Details / Invitees tab bar shared by the event page and the edit page. %>
+<ul class="nav nav-tabs mb-3 sticky-top bg-body" role="tablist">
+  <li class="nav-item" role="presentation">
+    <button class="nav-link <%= "active" unless invitees_tab %>" id="details-tab" type="button" role="tab"
+            data-bs-toggle="tab" data-bs-target="#details-pane" aria-controls="details-pane"
+            aria-selected="<%= !invitees_tab %>">Details</button>
+  </li>
+  <li class="nav-item" role="presentation">
+    <button class="nav-link <%= "active" if invitees_tab %>" id="invitees-tab" type="button" role="tab"
+            data-bs-toggle="tab" data-bs-target="#invitees-pane" aria-controls="invitees-pane"
+            aria-selected="<%= invitees_tab %>">
+      Invitees <span class="badge text-bg-secondary"><%= count %></span>
+    </button>
+  </li>
+</ul>

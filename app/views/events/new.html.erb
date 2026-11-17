@@ -3,6 +3,17 @@
   <div class="col-md-8 col-lg-6">
     <h1 class="h3 mb-3">Create an event</h1>
 
-    <%= render "form", event: @event, submit_label: "Add invitees", cancel_path: root_path %>
+    <%= render "tabs", invitees_tab: false, count: 0 %>
+
+    <div class="tab-content">
+      <div class="tab-pane fade show active" id="details-pane" role="tabpanel" aria-labelledby="details-tab">
+        <%= render "form", event: @event, submit_label: "Save", cancel_path: root_path %>
+      </div>
+      <div class="tab-pane fade" id="invitees-pane" role="tabpanel" aria-labelledby="invitees-tab">
+        <p class="text-body-secondary" id="invitees-placeholder">
+          Fill in the details first. Once the event is created you can add invitees here.
+        </p>
+      </div>
+    </div>
   </div>
 </div>

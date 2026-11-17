@@ -4,116 +4,70 @@
   <%= render "reminder_bell", event: @event %>
 </h1>
 
-<dl class="row">
-  <dt class="col-sm-3">Starts at</dt>
-  <dd class="col-sm-9"><%= l @event.starts_at, format: :long %></dd>
+<% invitees_tab = params[:tab] == "invitees" %>
+<%= render "tabs", invitees_tab: invitees_tab, count: @invitations.size %>
 
-  <% if @event.duration_minutes %>
-    <dt class="col-sm-3">Duration</dt>
-    <dd class="col-sm-9"><%= pluralize @event.duration_minutes, "minute" %></dd>
-  <% end %>
+<div class="tab-content">
+  <div class="tab-pane fade <%= "show active" unless invitees_tab %>" id="details-pane" role="tabpanel" aria-labelledby="details-tab">
+    <dl class="row">
+      <dt class="col-sm-3">Starts at</dt>
+      <dd class="col-sm-9"><%= l @event.starts_at, format: :long %></dd>
 
-  <% if @event.respond_by %>
-    <dt class="col-sm-3">Respond by</dt>
-    <dd class="col-sm-9" id="respond-by">
-      <%= tag.time l(@event.respond_by, format: :long), datetime: @event.respond_by.iso8601 %>
-      <% if @event.response_deadline_passed? %><span class="badge text-bg-secondary ms-1">Closed</span><% end %>
-    </dd>
-  <% end %>
-
-  <% if @event.min_accepted %>
-    <dt class="col-sm-3">Minimum accepted</dt>
-    <dd class="col-sm-9" id="min-accepted">
-      <%= @event.min_accepted %>
-      <span class="text-body-secondary">(<%= @invitations.count(&:yes?) %> accepted so far)</span>
-    </dd>
-  <% end %>
-
-  <% if @event.location.present? %>
-    <dt class="col-sm-3">Location</dt>
-    <dd class="col-sm-9"><%= @event.location %></dd>
-  <% end %>
-
-  <% if @event.description.present? %>
-    <dt class="col-sm-3">Description</dt>
-    <dd class="col-sm-9"><%= simple_format @event.description %></dd>
-  <% end %>
-
-  <dt class="col-sm-3">Reminders</dt>
-  <dd class="col-sm-9" id="reminders">
-    <% if @event.notifications_repeat? %>
-      Every <%= pluralize @event.notification_interval_value, @event.notification_interval_unit.singularize %>
-      to invitees who haven't responded
-    <% else %>
-      Not repeated
-    <% end %>
-    <div class="small text-body-secondary" id="last-emailed">
-      <% if (last_emailed_at = @event.last_emailed_at) %>
-        Last invitation or reminder sent <%= tag.time l(last_emailed_at, format: :long), datetime: last_emailed_at.iso8601 %>
-      <% else %>
-        No invitation or reminder sent yet
+      <% if @event.duration_minutes %>
+        <dt class="col-sm-3">Duration</dt>
+        <dd class="col-sm-9"><%= pluralize @event.duration_minutes, "minute" %></dd>
       <% end %>
-    </div>
-  </dd>
-</dl>
 
-<%= link_to edit_event_path(@event), class: "btn btn-outline-primary" do %>
-  <i class="bi bi-pencil" aria-hidden="true"></i> Edit
-<% end %>
+      <% if @event.respond_by %>
+        <dt class="col-sm-3">Respond by</dt>
+        <dd class="col-sm-9" id="respond-by">
+          <%= tag.time l(@event.respond_by, format: :long), datetime: @event.respond_by.iso8601 %>
+          <% if @event.response_deadline_passed? %><span class="badge text-bg-secondary ms-1">Closed</span><% end %>
+        </dd>
+      <% end %>
 
-<h2 class="h4 mt-4" id="invitees">Invitees</h2>
+      <% if @event.min_accepted %>
+        <dt class="col-sm-3">Minimum accepted</dt>
+        <dd class="col-sm-9" id="min-accepted">
+          <%= @event.min_accepted %>
+          <span class="text-body-secondary">(<%= @invitations.count(&:yes?) %> accepted so far)</span>
+        </dd>
+      <% end %>
 
-<%= form_with url: event_invitations_path(@event), class: "mb-4",
-      data: { controller: "invitee-search", invitee_search_url_value: event_invitee_search_path(@event),
-              action: "click@window->invitee-search#clickOutside" } do |form| %>
-  <%= form.label :emails, "Add an invitee", class: "form-label" %>
-  <div class="input-group position-relative">
-    <%= form.text_field :emails, required: true, autocomplete: "off", class: "form-control",
-          placeholder: "Search by username, name or email, or enter an email address",
-          role: "combobox", "aria-expanded": "false", "aria-controls": "invitee-suggestions",
-          data: { invitee_search_target: "input", action: "input->invitee-search#search keydown->invitee-search#keydown" } %>
-    <%= form.button class: "btn btn-primary" do %>
-      <i class="bi bi-person-plus" aria-hidden="true"></i> Add
+      <% if @event.location.present? %>
+        <dt class="col-sm-3">Location</dt>
+        <dd class="col-sm-9"><%= @event.location %></dd>
+      <% end %>
+
+      <% if @event.description.present? %>
+        <dt class="col-sm-3">Description</dt>
+        <dd class="col-sm-9"><%= simple_format @event.description %></dd>
+      <% end %>
+
+      <dt class="col-sm-3">Reminders</dt>
+      <dd class="col-sm-9" id="reminders">
+        <% if @event.notifications_repeat? %>
+          Every <%= pluralize @event.notification_interval_value, @event.notification_interval_unit.singularize %>
+          to invitees who haven't responded
+        <% else %>
+          Not repeated
+        <% end %>
+        <div class="small text-body-secondary" id="last-emailed">
+          <% if (last_emailed_at = @event.last_emailed_at) %>
+            Last invitation or reminder sent <%= tag.time l(last_emailed_at, format: :long), datetime: last_emailed_at.iso8601 %>
+          <% else %>
+            No invitation or reminder sent yet
+          <% end %>
+        </div>
+      </dd>
+    </dl>
+
+
+    <%= link_to edit_event_path(@event), class: "btn btn-outline-primary" do %>
+      <i class="bi bi-pencil" aria-hidden="true"></i> Edit
     <% end %>
-    <div class="list-group position-absolute top-100 start-0 w-100 mt-1 shadow z-3" id="invitee-suggestions"
-         role="listbox" hidden data-invitee-search-target="results"></div>
   </div>
-  <div class="form-text">Pick an existing user, or enter any email address to invite someone new. You can also paste several addresses separated by commas, spaces or new lines.</div>
-<% end %>
-
-<% if @invitations.any? %>
-  <p class="small text-body-secondary">
-    <span class="invitee-swatch invitee-registered"></span> Has an account
-    <span class="invitee-swatch invitee-unregistered ms-3"></span> No account yet
-  </p>
-  <ul class="list-group" id="invitations">
-    <% @invitations.each do |invitation| %>
-      <% invitee = invitation.invitee %>
-      <li class="list-group-item d-flex justify-content-between align-items-center <%= invitee.password_set? ? "invitee-registered" : "invitee-unregistered" %>">
-        <span>
-          <% if invitee.name.present? %><strong><%= invitee.name %></strong><% end %>
-          <%= invitee.email %>
-          <span class="visually-hidden">(<%= invitee.password_set? ? "has an account" : "no account yet" %>)</span>
-        </span>
-        <span class="d-flex align-items-center gap-2">
-          <span class="badge text-bg-light"><%= Invitation::ANSWER_LABELS[invitation.status] || "No response" %></span>
-          <% unless invitation.status %>
-            <%= button_to resend_event_invitation_path(@event, invitation), class: "btn btn-outline-primary btn-sm",
-                  title: "Send invitation to #{invitee.email}" do %>
-              <i class="bi bi-send" aria-hidden="true"></i>
-              <span class="visually-hidden">Send invitation to <%= invitee.email %></span>
-            <% end %>
-          <% end %>
-          <%= button_to event_invitation_path(@event, invitation), method: :delete,
-                class: "btn btn-sm btn-outline-danger border-0", title: "Remove #{invitee.email}",
-                data: { turbo_confirm: "Remove #{invitee.email} from the invitees?" } do %>
-            <i class="bi bi-x-lg" aria-hidden="true"></i>
-            <span class="visually-hidden">Remove <%= invitee.email %></span>
-          <% end %>
-        </span>
-      </li>
-    <% end %>
-  </ul>
-<% else %>
-  <p class="text-body-secondary">No one has been invited yet.</p>
-<% end %>
+  <div class="tab-pane fade <%= "show active" if invitees_tab %>" id="invitees-pane" role="tabpanel" aria-labelledby="invitees-tab">
+    <%= render "responses", event: @event, invitations: @invitations %>
+  </div>
+</div>

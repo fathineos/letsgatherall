@@ -3,7 +3,7 @@ class InvitationsController < ApplicationController
     event = Current.user.created_events.find(params[:event_id])
     result = event.invite(Array(params[:emails]).join(" "), inviter: Current.user)
 
-    redirect_to event, **flash_for(result)
+    redirect_to invitees_tab(event), **flash_for(result)
   end
 
   # Takes someone off the invitee list. A removed yes can bring the event below
@@ -16,7 +16,7 @@ class InvitationsController < ApplicationController
     invitation.destroy!
     event.announce_minimum_change(accepted_before)
 
-    redirect_to event, notice: "Removed #{invitation.invitee.email}.", status: :see_other
+    redirect_to invitees_tab(event), notice: "Removed #{invitation.invitee.email}.", status: :see_other
   end
 
   # Emails the invitation again to an invitee who hasn't responded.
@@ -25,14 +25,18 @@ class InvitationsController < ApplicationController
     invitation = event.invitations.find(params[:id])
 
     if invitation.status
-      redirect_to event, alert: "#{invitation.invitee.email} has already responded."
+      redirect_to invitees_tab(event), alert: "#{invitation.invitee.email} has already responded."
     else
       invitation.send_invitation
-      redirect_to event, notice: "Invitation sent to #{invitation.invitee.email}."
+      redirect_to invitees_tab(event), notice: "Invitation sent to #{invitation.invitee.email}."
     end
   end
 
   private
+    def invitees_tab(event)
+      edit_event_path(event, tab: "invitees")
+    end
+
     def flash_for(result)
       problems = []
       problems << "Already invited: #{result.already_invited.to_sentence}." if result.already_invited.any?

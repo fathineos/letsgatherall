@@ -37,7 +37,7 @@ class EventsControllerTest < ActionDispatch::IntegrationTest
     end
 
     event = Event.order(:id).last
-    assert_redirected_to event_path(event)
+    assert_redirected_to edit_event_path(event, tab: "invitees")
     assert_equal users(:one), event.creator
     assert_equal "Picnic", event.name
     assert_equal Time.zone.local(2027, 5, 1, 12, 30), event.starts_at
@@ -233,5 +233,47 @@ class EventsControllerTest < ActionDispatch::IntegrationTest
 
     patch event_path(events(:one)), params: { event: { respond_by: 6.days.from_now.strftime("%Y-%m-%dT%H:%M") } }
     assert_response :unprocessable_entity
+  end
+
+  test "edit has Details and Invitees tabs, opening Details by default" do
+    sign_in_as users(:one)
+    get edit_event_path(events(:one))
+
+    assert_select ".nav-tabs .nav-link", 2
+    assert_select ".nav-link.active", text: "Details"
+    assert_select "#details-pane.active form[action='#{event_path(events(:one))}']"
+    assert_select "#invitees-pane:not(.active) #invitations"
+  end
+
+  test "edit opens the Invitees tab when asked" do
+    sign_in_as users(:one)
+    get edit_event_path(events(:one), tab: "invitees")
+
+    assert_select ".nav-link.active", /Invitees/
+    assert_select "#invitees-pane.active #invitations li", 1
+  end
+
+  test "show has Details and Invitees tabs with a read-only list of responses" do
+    sign_in_as users(:one)
+    get event_path(events(:one))
+
+    assert_select ".nav-tabs .nav-link", 2
+    assert_select ".nav-link.active", text: "Details"
+    assert_select "#details-pane.active #reminders"
+    assert_select "#invitees-pane:not(.active) #responses li", /Looking forward to it/
+    assert_select "#responses button", 0
+    assert_select "a[href=?]", edit_event_path(events(:one), tab: "invitees"), text: /Manage invitees/
+
+    get event_path(events(:one), tab: "invitees")
+    assert_select ".nav-link.active", /Invitees/
+  end
+
+  test "new has both tabs, with invitees available once the event exists" do
+    sign_in_as users(:one)
+    get new_event_path
+
+    assert_select ".nav-tabs .nav-link", 2
+    assert_select "#details-pane.active form[action='#{events_path}']"
+    assert_select "#invitees-pane #invitees-placeholder"
   end
 end

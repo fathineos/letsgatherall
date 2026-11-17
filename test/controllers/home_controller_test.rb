@@ -47,7 +47,7 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
     end
     assert_select ".card", text: /Later/ do
       assert_select ".badge", false
-      assert_select "a[href='#{event_path(upcoming, anchor: "invitees")}']", /Add invitees/
+      assert_select "a[href=?]", edit_event_path(upcoming, tab: "invitees"), text: /Add invitees/
       assert_select ".response-count", false
     end
   end
