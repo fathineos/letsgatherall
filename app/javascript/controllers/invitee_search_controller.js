@@ -1,0 +1,93 @@
+import { Controller } from "@hotwired/stimulus"
+
+// Suggests registered users while typing in the invitee field. Picking one
+// fills in their email; the form's Add button then invites them. Typing a
+// new email address still works.
+export default class extends Controller {
+  static targets = [ "input", "results" ]
+  static values = { url: String }
+
+  disconnect() {
+    clearTimeout(this.timer)
+  }
+
+  search() {
+    clearTimeout(this.timer)
+    const query = this.inputTarget.value.trim()
+
+    if (query.length < 2) return this.hide()
+
+    this.timer = setTimeout(() => this.fetchResults(query), 200)
+  }
+
+  async fetchResults(query) {
+    const response = await fetch(`${this.urlValue}?${new URLSearchParams({ q: query })}`, {
+      headers: { Accept: "application/json" }
+    })
+    if (!response.ok || this.inputTarget.value.trim() !== query) return
+
+    this.show(await response.json())
+  }
+
+  show(users) {
+    this.resultsTarget.replaceChildren(...users.map((user) => this.option(user)))
+    this.resultsTarget.hidden = users.length === 0
+    this.inputTarget.setAttribute("aria-expanded", String(users.length > 0))
+  }
+
+  option(user) {
+    const item = document.createElement("button")
+    item.type = "button"
+    item.setAttribute("role", "option")
+    item.className = "list-group-item list-group-item-action"
+    item.dataset.email = user.email
+
+    const title = document.createElement("strong")
+    title.textContent = user.name || user.username || user.email
+    item.append(title)
+
+    const detail = [ user.username && `@${user.username}`, user.email ].filter(Boolean).join(" · ")
+    const small = document.createElement("small")
+    small.className = "d-block text-body-secondary"
+    small.textContent = detail
+    item.append(small)
+
+    item.addEventListener("click", () => this.choose(item))
+    return item
+  }
+
+  choose(item) {
+    this.inputTarget.value = item.dataset.email
+    this.hide()
+    this.inputTarget.focus()
+  }
+
+  keydown(event) {
+    const items = [ ...this.resultsTarget.children ]
+    if (this.resultsTarget.hidden || items.length === 0) return
+
+    const current = items.findIndex((item) => item.classList.contains("active"))
+
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault()
+      const step = event.key === "ArrowDown" ? 1 : -1
+      const next = items[(current + step + items.length) % items.length]
+      items.forEach((item) => item.classList.toggle("active", item === next))
+    } else if (event.key === "Enter" && current >= 0) {
+      event.preventDefault()
+      this.choose(items[current])
+    } else if (event.key === "Escape") {
+      this.hide()
+    }
+  }
+
+  hide() {
+    this.resultsTarget.hidden = true
+    this.inputTarget.setAttribute("aria-expanded", "false")
+  }
+
+  // Closes the list when focus or a click lands outside this field.
+  clickOutside(event) {
+    if (!this.element.contains(event.target)) this.hide()
+  }
+}

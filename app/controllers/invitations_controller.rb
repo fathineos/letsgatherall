@@ -1,9 +1,22 @@
 class InvitationsController < ApplicationController
   def create
     event = Current.user.created_events.find(params[:event_id])
-    result = event.invite(params[:emails], inviter: Current.user)
+    result = event.invite(Array(params[:emails]).join(" "), inviter: Current.user)
 
     redirect_to event, **flash_for(result)
+  end
+
+  # Takes someone off the invitee list. A removed yes can bring the event below
+  # its minimum, which the remaining invitees are told about.
+  def destroy
+    event = Current.user.created_events.find(params[:event_id])
+    invitation = event.invitations.find(params[:id])
+
+    accepted_before = event.accepted_count
+    invitation.destroy!
+    event.announce_minimum_change(accepted_before)
+
+    redirect_to event, notice: "Removed #{invitation.invitee.email}.", status: :see_other
   end
 
   # Emails the invitation again to an invitee who hasn't responded.

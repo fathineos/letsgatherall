@@ -63,14 +63,22 @@
 
 <h2 class="h4 mt-4" id="invitees">Invitees</h2>
 
-<%= form_with url: event_invitations_path(@event), class: "mb-4" do |form| %>
-  <div class="mb-3">
-    <%= form.label :emails, "Email addresses", class: "form-label" %>
-    <%= form.text_area :emails, rows: 4, required: true, class: "form-control",
-          placeholder: "anna@example.com, ben@example.com" %>
-    <div class="form-text">Paste one or many, separated by commas, spaces or new lines.</div>
+<%= form_with url: event_invitations_path(@event), class: "mb-4",
+      data: { controller: "invitee-search", invitee_search_url_value: event_invitee_search_path(@event),
+              action: "click@window->invitee-search#clickOutside" } do |form| %>
+  <%= form.label :emails, "Add an invitee", class: "form-label" %>
+  <div class="input-group position-relative">
+    <%= form.text_field :emails, required: true, autocomplete: "off", class: "form-control",
+          placeholder: "Search by username, name or email, or enter an email address",
+          role: "combobox", "aria-expanded": "false", "aria-controls": "invitee-suggestions",
+          data: { invitee_search_target: "input", action: "input->invitee-search#search keydown->invitee-search#keydown" } %>
+    <%= form.button class: "btn btn-primary" do %>
+      <i class="bi bi-person-plus" aria-hidden="true"></i> Add
+    <% end %>
+    <div class="list-group position-absolute top-100 start-0 w-100 mt-1 shadow z-3" id="invitee-suggestions"
+         role="listbox" hidden data-invitee-search-target="results"></div>
   </div>
-  <%= form.submit "Add invitees", class: "btn btn-primary" %>
+  <div class="form-text">Pick an existing user, or enter any email address to invite someone new. You can also paste several addresses separated by commas, spaces or new lines.</div>
 <% end %>
 
 <% if @invitations.any? %>
@@ -90,9 +98,17 @@
         <span class="d-flex align-items-center gap-2">
           <span class="badge text-bg-light"><%= Invitation::ANSWER_LABELS[invitation.status] || "No response" %></span>
           <% unless invitation.status %>
-            <%= button_to resend_event_invitation_path(@event, invitation), class: "btn btn-outline-primary btn-sm" do %>
-              <i class="bi bi-envelope" aria-hidden="true"></i> Send invitation
+            <%= button_to resend_event_invitation_path(@event, invitation), class: "btn btn-outline-primary btn-sm",
+                  title: "Send invitation to #{invitee.email}" do %>
+              <i class="bi bi-send" aria-hidden="true"></i>
+              <span class="visually-hidden">Send invitation to <%= invitee.email %></span>
             <% end %>
+          <% end %>
+          <%= button_to event_invitation_path(@event, invitation), method: :delete,
+                class: "btn btn-sm btn-outline-danger border-0", title: "Remove #{invitee.email}",
+                data: { turbo_confirm: "Remove #{invitee.email} from the invitees?" } do %>
+            <i class="bi bi-x-lg" aria-hidden="true"></i>
+            <span class="visually-hidden">Remove <%= invitee.email %></span>
           <% end %>
         </span>
       </li>

@@ -49,6 +49,12 @@ class User < ApplicationRecord
     end
   end
 
+  # Users whose username, name or email contains the text.
+  scope :matching, ->(text) {
+    pattern = "%#{sanitize_sql_like(text.to_s.strip.downcase)}%"
+    where("LOWER(username) LIKE :p ESCAPE '\\' OR LOWER(name) LIKE :p ESCAPE '\\' OR LOWER(email) LIKE :p ESCAPE '\\'", p: pattern)
+  }
+
   def password_set?
     password_digest.present?
   end
