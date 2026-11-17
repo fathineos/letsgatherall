@@ -78,4 +78,24 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
     get event_path(events(:one))
     assert_select "h1 .reminder-bell", false
   end
+
+  test "marks events cancelled when the deadline passed without enough yes answers" do
+    sign_in_as users(:one)
+    event = users(:one).created_events.first
+    event.update!(starts_at: 3.days.from_now, min_accepted: 2, respond_by: 1.day.from_now)
+    event.invitations.destroy_all
+    event.invite("a@example.com b@example.com", inviter: users(:one))
+
+    get root_path
+    assert_select "#events .badge", text: "Cancelled", count: 0
+
+    travel_to 2.days.from_now do
+      get root_path
+      assert_select "#events .badge", text: "Cancelled", count: 1
+
+      event.invitations.each { _1.update!(status: "yes") }
+      get root_path
+      assert_select "#events .badge", text: "Cancelled", count: 0
+    end
+  end
 end

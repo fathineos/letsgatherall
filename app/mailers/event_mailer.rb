@@ -5,8 +5,11 @@ class EventMailer < ApplicationMailer
     rsvp invitation, subject: "You're invited to #{invitation.event.name}"
   end
 
-  def reminder(invitation)
-    rsvp invitation, subject: "Reminder: can you make it to #{invitation.event.name}?"
+  # +last+ warns the invitee that no more automatic reminders will follow.
+  def reminder(invitation, last: false)
+    @last_reminder = last
+    subject = "can you make it to #{invitation.event.name}?"
+    rsvp invitation, subject: last ? "Last reminder: #{subject}" : "Reminder: #{subject}"
   end
 
   # Sent to every invitee when enough people have said yes, and again if
@@ -17,6 +20,15 @@ class EventMailer < ApplicationMailer
 
   def minimum_lost(invitation)
     minimum_change invitation, subject: "#{invitation.event.name} no longer has enough people"
+  end
+
+  # Sent once to every invitee when the response deadline passes without enough
+  # people having said yes.
+  def cancelled(invitation)
+    @invitation = invitation
+    @event = invitation.event
+
+    mail subject: "#{@event.name} is cancelled", to: invitation.invitee.email, reply_to: invitation.inviter.email
   end
 
   private

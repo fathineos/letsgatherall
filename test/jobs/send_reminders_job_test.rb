@@ -60,4 +60,36 @@ class SendRemindersJobTest < ActiveJob::TestCase
     @event.update!(notifications_repeat: true, starts_at: NOON - 1.hour)
     assert_no_enqueued_emails { SendRemindersJob.perform_now }
   end
+
+  test "stops reminding once the response deadline has passed" do
+    @event.update_column(:respond_by, NOON + 1.hour)
+    assert_enqueued_emails(2) { SendRemindersJob.perform_now }
+
+    travel_to NOON + 2.days
+    assert_no_enqueued_emails { SendRemindersJob.perform_now }
+    assert_no_enqueued_emails { @event.send_due_reminders }
+  end
+
+  test "marks the reminder as the last when the next one would fall after the deadline" do
+    @event.update_column(:respond_by, NOON + 36.hours)
+
+    SendRemindersJob.perform_now
+    assert_enqueued_email_with EventMailer, :reminder, args: [ @anna ]
+
+    travel_to NOON + 1.day
+    SendRemindersJob.perform_now
+    assert_enqueued_email_with EventMailer, :reminder, args: [ @anna, { last: true } ]
+  end
+
+  test "counts the quiet hours when deciding whether a reminder is the last" do
+    @event.update_column(:notification_interval, 5)
+    six_pm = NOON + 6.hours
+
+    # The next reminder is due at 11pm, so it can only go out at 8am the next day.
+    @event.update_column(:respond_by, NOON + 19.hours) # 7am: the 8am reminder would be too late
+    assert @event.last_reminder?(six_pm)
+
+    @event.update_column(:respond_by, NOON + 21.hours) # 9am: the 8am reminder still fits
+    assert_not @event.last_reminder?(six_pm)
+  end
 end

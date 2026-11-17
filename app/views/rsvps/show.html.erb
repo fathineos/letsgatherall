@@ -17,6 +17,11 @@
         <dd class="col-sm-9"><%= simple_format @event.description %></dd>
       <% end %>
 
+      <% if @event.respond_by %>
+        <dt class="col-sm-3">Respond by</dt>
+        <dd class="col-sm-9"><%= l @event.respond_by, format: :long %></dd>
+      <% end %>
+
       <dt class="col-sm-3">Invited by</dt>
       <dd class="col-sm-9"><%= @invitation.inviter.name.presence || @invitation.inviter.email %></dd>
     </dl>
@@ -31,6 +36,8 @@
 
     <% if @event.expired? %>
       <p class="text-body-secondary">This event has ended.</p>
+    <% elsif @event.response_deadline_passed? %>
+      <p class="text-body-secondary">The deadline to respond has passed.</p>
     <% else %>
       <%= form_with url: rsvp_path(@invitation.token), method: :patch do |form| %>
         <div class="mb-3">

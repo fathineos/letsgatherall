@@ -91,4 +91,34 @@ class EventTest < ActiveSupport::TestCase
     [ nil, 1, 5 ].each { |value| assert event.tap { _1.min_accepted = value }.valid? }
     [ 0, -1, 1.5 ].each { |value| assert_not event.tap { _1.min_accepted = value }.valid? }
   end
+
+  test "response deadline is optional" do
+    assert events(:one).tap { _1.respond_by = nil }.valid?
+  end
+
+  test "response deadline must be in the future and before the event starts" do
+    travel_to Time.zone.local(2027, 5, 1, 9) do
+      event = Event.new(name: "Picnic", starts_at: Time.zone.local(2027, 5, 3, 12))
+
+      event.respond_by = Time.zone.local(2027, 5, 2)
+      assert event.valid?
+
+      event.respond_by = Time.zone.local(2027, 4, 30)
+      assert_not event.valid?
+      assert_includes event.errors[:respond_by], "must be in the future"
+
+      event.respond_by = Time.zone.local(2027, 5, 3, 12)
+      assert_not event.valid?
+      assert_includes event.errors[:respond_by], "must be before the event starts"
+    end
+  end
+
+  test "an event can still be edited after its deadline has passed" do
+    event = Event.create!(name: "Picnic", starts_at: 3.days.from_now, respond_by: 1.day.from_now)
+
+    travel_to 2.days.from_now do
+      assert event.response_deadline_passed?
+      assert event.update(name: "Big picnic")
+    end
+  end
 end

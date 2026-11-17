@@ -9,11 +9,16 @@ class Event < ApplicationRecord
   validates :name, :starts_at, presence: true
   validates :duration_minutes, numericality: { only_integer: true, greater_than: 0 }, allow_nil: true
   validates :min_accepted, numericality: { only_integer: true, greater_than: 0 }, allow_nil: true
+  validate :respond_by_is_in_the_future_and_before_the_event, if: :respond_by?
 
   # Reminder intervals are stored in hours and entered as a number plus a unit.
   INTERVAL_UNITS = { "hours" => 1, "days" => 24 }.freeze
 
   attr_writer :notification_interval_value, :notification_interval_unit
+
+  # Changing the deadline or the minimum can un-cancel an event, so it may be
+  # announced again if it is later cancelled afresh.
+  before_save -> { self.cancellation_notified_at = nil }, if: -> { will_save_change_to_respond_by? || will_save_change_to_min_accepted? }
 
   before_validation :apply_notification_interval, if: -> { defined?(@notification_interval_value) }
 
@@ -49,11 +54,24 @@ class Event < ApplicationRecord
   }
 
   # Upcoming events that keep reminding invitees who haven't responded.
-  scope :reminding, -> { where(notifications_repeat: true, starts_at: Time.current..) }
+  # Upcoming events past their response deadline that invitees haven't yet been
+  # told about. Whether they are really cancelled is up to #cancelled?.
+  scope :awaiting_cancellation_notice, -> {
+    where(cancellation_notified_at: nil, starts_at: Time.current..)
+      .where.not(min_accepted: nil).where(respond_by: ..Time.current)
+  }
+
+  # Reminders stop once the response deadline, if there is one, has passed.
+  scope :reminding, -> {
+    where(notifications_repeat: true, starts_at: Time.current..)
+      .where(respond_by: [ nil, Time.current.. ])
+  }
 
   # Emails every invitee who hasn't responded and hasn't heard from us (the
   # invitation, a manual resend or a reminder) for a full reminder interval.
   def send_due_reminders(now: Time.current)
+    return if respond_by && respond_by <= now
+
     cutoff = now - notification_interval.hours
     last_emailed = notification_logs.emails.group(:invitation_id).maximum(:sent_at)
 
@@ -61,7 +79,8 @@ class Event < ApplicationRecord
       next if (last_emailed[invitation.id] || invitation.created_at) > cutoff
 
       notification_logs.create!(invitation: invitation, notification_type: "reminder", sent_at: now)
-      EventMailer.reminder(invitation).deliver_later
+      mail = last_reminder?(now) ? EventMailer.reminder(invitation, last: true) : EventMailer.reminder(invitation)
+      mail.deliver_later
     end
   end
 
@@ -86,12 +105,38 @@ class Event < ApplicationRecord
     end
   end
 
+  # Emails every invitee, once, that the event is cancelled.
+  def announce_cancellation
+    return if cancellation_notified_at || expired? || !cancelled?
+
+    update_column(:cancellation_notified_at, Time.current)
+    invitations.includes(:invitee).each { |invitation| EventMailer.cancelled(invitation).deliver_later }
+  end
+
+  # True when no further automatic reminder will follow one sent at +now+,
+  # because the next one would fall at or after the response deadline (or, with
+  # no deadline, the start of the event). Nothing is sent in the quiet hours, so
+  # a reminder due overnight counts as going out at 8am.
+  def last_reminder?(now = Time.current)
+    NotificationWindow.next_open(now + notification_interval.hours) >= (respond_by || starts_at)
+  end
+
   def ends_at
     starts_at + duration_minutes.to_i.minutes
   end
 
   def expired?
     ends_at.past?
+  end
+
+  def response_deadline_passed?
+    respond_by.present? && respond_by.past?
+  end
+
+  # Cancelled when the response deadline passed without enough people saying
+  # yes. Pass the yes count when it is already known to skip a query.
+  def cancelled?(accepted = nil)
+    response_deadline_passed? && min_accepted.present? && (accepted || accepted_count) < min_accepted
   end
 
   InviteResult = Struct.new(:added, :already_invited, :invalid) do
@@ -118,6 +163,15 @@ class Event < ApplicationRecord
   end
 
   private
+    # Only checked when the deadline is set or changed, so an event can still be
+    # edited after its deadline has passed.
+    def respond_by_is_in_the_future_and_before_the_event
+      if will_save_change_to_respond_by? && respond_by <= Time.current
+        errors.add(:respond_by, "must be in the future")
+      end
+      errors.add(:respond_by, "must be before the event starts") if starts_at && respond_by >= starts_at
+    end
+
     def apply_notification_interval
       value = Integer(@notification_interval_value.to_s, exception: false)
       self.notification_interval = value && value * INTERVAL_UNITS.fetch(notification_interval_unit)

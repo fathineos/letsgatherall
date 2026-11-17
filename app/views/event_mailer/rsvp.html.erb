@@ -1,3 +1,7 @@
+<% if @last_reminder %>
+  <p><strong>This is the last reminder you will receive for this event.</strong></p>
+<% end %>
+
 <p>Can you make it to the <strong><%= @event.name %></strong>?</p>
 
 <p>
@@ -5,6 +9,9 @@
     <strong>Where:</strong> <%= @event.location %><br>
   <% end %>
   <strong>When:</strong> <%= l @event.starts_at, format: :long %>
+  <% if @event.respond_by %>
+    <br><strong>Please respond by:</strong> <%= l @event.respond_by, format: :long %>
+  <% end %>
 </p>
 
 <p>

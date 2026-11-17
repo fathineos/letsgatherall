@@ -5,6 +5,8 @@
     [ :location, :text_field, "Location", {} ],
     [ :starts_at, :datetime_local_field, "Starts at", { required: true } ],
     [ :duration_minutes, :number_field, "Duration (minutes)", { min: 1, step: 1 } ],
+    [ :respond_by, :datetime_local_field, "Respond by", {
+        hint: "The last moment invitees can answer. Reminders stop and answers are closed after it. Leave empty for no deadline." } ],
     [ :min_accepted, :number_field, "Minimum accepted", { min: 1, step: 1,
         hint: "How many invitees must answer Yes for the event to happen. Leave empty for no minimum." } ]
   ].each do |field, type, label, options| %>
@@ -37,7 +39,7 @@
         <div class="invalid-feedback"><%= event.errors[:notification_interval].to_sentence %></div>
       <% end %>
     </div>
-    <div class="form-text">Reminders stop once an invitee responds or the event starts. Nothing is sent between 9pm and 8am.</div>
+    <div class="form-text">Reminders stop once an invitee responds, the response deadline passes or the event starts. Nothing is sent between 9pm and 8am.</div>
   </fieldset>
   <%= form.submit submit_label, class: "btn btn-primary" %>
   <%= link_to "Cancel", cancel_path, class: "btn btn-link" %>
