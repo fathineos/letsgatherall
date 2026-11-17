@@ -106,7 +106,7 @@ class InvitationsControllerTest < ActionDispatch::IntegrationTest
     get event_path(@event)
 
     assert_select "#invitations li", 2
-    assert_select "#invitations li button", 1
+    assert_select "#invitations li form[action$=resend] button", 1
     assert_select "li", text: /anna@example.com/ do
       assert_select "button", text: /Send invitation/
     end
@@ -122,5 +122,56 @@ class InvitationsControllerTest < ActionDispatch::IntegrationTest
     assert_select "li.invitee-unregistered", text: /#{users(:two).email}/
     assert_select "li.invitee-unregistered .badge", "Yes"
     assert_select "li.invitee-registered .badge", "No response"
+  end
+
+  test "create accepts a single picked email" do
+    sign_in_as users(:one)
+
+    assert_difference -> { @event.invitations.count }, 1 do
+      post event_invitations_path(@event), params: { emails: "picked@example.com" }
+    end
+  end
+
+  test "destroy removes an invitee" do
+    sign_in_as users(:one)
+    invitation = invitations(:one)
+
+    assert_difference -> { @event.invitations.count }, -1 do
+      delete event_invitation_path(@event, invitation)
+    end
+
+    assert_redirected_to event_path(@event)
+    assert_equal "Removed #{users(:two).email}.", flash[:notice]
+  end
+
+  test "destroy tells the others when removing a yes drops the event below its minimum" do
+    sign_in_as users(:one)
+    @event.update!(starts_at: 1.week.from_now, min_accepted: 1)
+    @event.invitations.create!(invitee: users(:one), inviter: users(:one))
+
+    assert_enqueued_emails 1 do
+      delete event_invitation_path(@event, invitations(:one))
+    end
+    assert_enqueued_email_with EventMailer, :minimum_lost, args: [ @event.invitations.sole ]
+  end
+
+  test "destroy requires authentication and your own event" do
+    assert_no_difference "Invitation.count" do
+      delete event_invitation_path(@event, invitations(:one))
+    end
+    assert_redirected_to new_session_path
+
+    sign_in_as users(:one)
+    assert_no_difference "Invitation.count" do
+      delete event_invitation_path(events(:two), invitations(:two))
+    end
+    assert_response :not_found
+  end
+
+  test "event page has a remove button for each invitee" do
+    sign_in_as users(:one)
+    get event_path(@event)
+
+    assert_select "#invitations li form[action=?] button", event_invitation_path(@event, invitations(:one))
   end
 end

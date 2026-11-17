@@ -7,7 +7,8 @@ Rails.application.routes.draw do
   get "sign_in", to: "sessions#new"
   resources :passwords, param: :token, only: %i[ new create edit update ]
   resources :events, except: :index do
-    resources :invitations, only: :create do
+    get "invitee_search", to: "invitee_searches#index"
+    resources :invitations, only: %i[ create destroy ] do
       post :resend, on: :member
     end
   end
