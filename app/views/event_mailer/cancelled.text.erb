@@ -1,0 +1,10 @@
+<%= @event.name %> has been cancelled.
+
+The deadline to respond has passed and only <%= @event.accepted_count %> of the <%= @event.min_accepted %> people needed said yes, so the event won't take place.
+
+<% if @event.location.present? -%>
+Where: <%= @event.location %>
+<% end -%>
+When: <%= l @event.starts_at, format: :long %>
+
+There is nothing more you need to do.

@@ -23,6 +23,8 @@ class RsvpsController < ApplicationController
     def save_response(answer, reasoning:)
       if @event.expired?
         redirect_to rsvp_path(@invitation.token), alert: "This event has already ended."
+      elsif @event.response_deadline_passed?
+        redirect_to rsvp_path(@invitation.token), alert: "The deadline to respond has passed."
       elsif @invitation.respond(answer, reasoning: reasoning)
         redirect_to rsvp_path(@invitation.token), notice: "Thanks, your response is saved. You can change it below."
       else

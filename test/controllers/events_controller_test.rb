@@ -221,4 +221,17 @@ class EventsControllerTest < ActionDispatch::IntegrationTest
     get root_path
     assert_select "#events .response-count", /1\/3/
   end
+
+  test "respond_by is saved, shown, and validated against the event date" do
+    sign_in_as users(:one)
+    patch event_path(events(:one)), params: { event: { starts_at: 5.days.from_now.strftime("%Y-%m-%dT%H:%M"),
+                                                        respond_by: 2.days.from_now.strftime("%Y-%m-%dT%H:%M") } }
+    assert_redirected_to events(:one)
+    assert events(:one).reload.respond_by.present?
+    follow_redirect!
+    assert_select "#respond-by"
+
+    patch event_path(events(:one)), params: { event: { respond_by: 6.days.from_now.strftime("%Y-%m-%dT%H:%M") } }
+    assert_response :unprocessable_entity
+  end
 end

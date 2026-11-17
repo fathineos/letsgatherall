@@ -12,6 +12,10 @@ class EventMailerPreview < ActionMailer::Preview
     EventMailer.minimum_reached(Invitation.take)
   end
 
+  def cancelled
+    EventMailer.cancelled(Invitation.take)
+  end
+
   def minimum_lost
     EventMailer.minimum_lost(Invitation.take)
   end

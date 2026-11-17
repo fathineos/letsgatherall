@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_17_100000) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_17_120000) do
   create_table "event_administrations", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.integer "event_id", null: false
@@ -21,6 +21,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_17_100000) do
   end
 
   create_table "events", force: :cascade do |t|
+    t.datetime "cancellation_notified_at"
     t.datetime "created_at", null: false
     t.integer "creator_id"
     t.text "description"
@@ -30,6 +31,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_17_100000) do
     t.string "name"
     t.integer "notification_interval"
     t.boolean "notifications_repeat"
+    t.datetime "respond_by"
     t.datetime "starts_at"
     t.datetime "updated_at", null: false
     t.index ["creator_id"], name: "index_events_on_creator_id"

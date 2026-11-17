@@ -13,6 +13,14 @@
     <dd class="col-sm-9"><%= pluralize @event.duration_minutes, "minute" %></dd>
   <% end %>
 
+  <% if @event.respond_by %>
+    <dt class="col-sm-3">Respond by</dt>
+    <dd class="col-sm-9" id="respond-by">
+      <%= tag.time l(@event.respond_by, format: :long), datetime: @event.respond_by.iso8601 %>
+      <% if @event.response_deadline_passed? %><span class="badge text-bg-secondary ms-1">Closed</span><% end %>
+    </dd>
+  <% end %>
+
   <% if @event.min_accepted %>
     <dt class="col-sm-3">Minimum accepted</dt>
     <dd class="col-sm-9" id="min-accepted">

@@ -91,4 +91,26 @@ class RsvpsControllerTest < ActionDispatch::IntegrationTest
     get rsvp_path(@invitation.token)
     assert_select "form", 0
   end
+
+  test "answers are refused after the response deadline" do
+    @event.update!(respond_by: 1.day.from_now)
+
+    travel_to 1.day.from_now + 1.minute do
+      get rsvp_path(@invitation.token)
+      assert_select "button[name=status]", 0
+      assert_select "p", /deadline to respond has passed/
+
+      get rsvp_path(@invitation.token, answer: "yes")
+      assert_redirected_to rsvp_path(@invitation.token)
+      patch rsvp_path(@invitation.token), params: { status: "yes" }
+      assert_nil @invitation.reload.status
+    end
+  end
+
+  test "answers are accepted before the response deadline" do
+    @event.update!(respond_by: 1.day.from_now)
+
+    patch rsvp_path(@invitation.token), params: { status: "yes" }
+    assert_equal "yes", @invitation.reload.status
+  end
 end

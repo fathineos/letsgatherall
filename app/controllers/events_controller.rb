@@ -41,7 +41,7 @@ class EventsController < ApplicationController
 
   private
     def event_params
-      params.expect(event: %i[ name description location starts_at duration_minutes min_accepted
+      params.expect(event: %i[ name description location starts_at duration_minutes min_accepted respond_by
                                notifications_repeat notification_interval_value notification_interval_unit ])
     end
 end

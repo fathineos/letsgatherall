@@ -50,4 +50,37 @@ class EventMailerTest < ActionMailer::TestCase
     assert_equal "Birthday Party no longer has enough people", lost.subject
     assert_includes lost.html_part.body.to_s, "rsvps/token_one"
   end
+
+  test "cancelled email explains why the event won't happen" do
+    @invitation.event.update!(min_accepted: 3)
+    mail = EventMailer.cancelled(@invitation)
+
+    assert_equal "Birthday Party is cancelled", mail.subject
+    assert_equal [ "invitee@example.com" ], mail.to
+    assert_includes mail.text_part.body.to_s, "only 1 of the 3 people needed said yes"
+  end
+
+  test "invitation and reminder show the response deadline when there is one" do
+    %i[ invitation reminder ].each do |email|
+      assert_not_includes EventMailer.public_send(email, @invitation).text_part.body.to_s, "respond by"
+    end
+
+    @invitation.event.update_column(:respond_by, Time.zone.local(2026, 9, 28, 12))
+    %i[ invitation reminder ].each do |email|
+      mail = EventMailer.public_send(email, @invitation)
+      assert_includes mail.text_part.body.to_s, "Please respond by: September 28, 2026 12:00"
+      assert_includes mail.html_part.body.to_s, "September 28, 2026 12:00"
+    end
+  end
+
+  test "the last reminder says so" do
+    regular = EventMailer.reminder(@invitation)
+    assert_equal "Reminder: can you make it to Birthday Party?", regular.subject
+    assert_not_includes regular.text_part.body.to_s, "last reminder"
+
+    last = EventMailer.reminder(@invitation, last: true)
+    assert_equal "Last reminder: can you make it to Birthday Party?", last.subject
+    assert_includes last.text_part.body.to_s, "This is the last reminder you will receive"
+    assert_includes last.html_part.body.to_s, "This is the last reminder you will receive"
+  end
 end

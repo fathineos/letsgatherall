@@ -1,9 +1,16 @@
+<% if @last_reminder -%>
+This is the last reminder you will receive for this event.
+
+<% end -%>
 Can you make it to the <%= @event.name %>?
 
 <% if @event.location.present? -%>
 Where: <%= @event.location %>
 <% end -%>
 When: <%= l @event.starts_at, format: :long %>
+<% if @event.respond_by -%>
+Please respond by: <%= l @event.respond_by, format: :long %>
+<% end -%>
 
 <% Invitation::ANSWER_LABELS.each do |answer, label| -%>
 <%= label %>: <%= rsvp_url(@invitation.token, answer: answer) %>
