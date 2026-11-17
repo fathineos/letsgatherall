@@ -24,7 +24,7 @@ class InvitationsControllerTest < ActionDispatch::IntegrationTest
     assert_enqueued_email_with EventMailer, :invitation, args: [ @event.invitations.last ]
     assert_equal 3, @event.notification_logs.where(notification_type: "invitation").count
 
-    assert_redirected_to event_path(@event)
+    assert_redirected_to edit_event_path(@event, tab: "invitees")
     assert_equal "Added 3 invitees.", flash[:notice]
     assert_nil flash[:alert]
     assert @event.invitations.all? { |invitation| invitation.inviter == users(:one) }
@@ -76,7 +76,7 @@ class InvitationsControllerTest < ActionDispatch::IntegrationTest
     end
 
     assert_enqueued_email_with EventMailer, :invitation, args: [ invitation ]
-    assert_redirected_to event_path(@event)
+    assert_redirected_to edit_event_path(@event, tab: "invitees")
     assert_equal "Invitation sent to anna@example.com.", flash[:notice]
     assert_equal 2, invitation.notification_logs.where(notification_type: "invitation").count
     assert_equal Time.current, @event.last_emailed_at
@@ -103,7 +103,7 @@ class InvitationsControllerTest < ActionDispatch::IntegrationTest
   test "event page offers to send the invitation only to invitees without a response" do
     sign_in_as users(:one)
     post event_invitations_path(@event), params: { emails: "anna@example.com" }
-    get event_path(@event)
+    get edit_event_path(@event, tab: "invitees")
 
     assert_select "#invitations li", 2
     assert_select "#invitations li form[action$=resend] button", 1
@@ -115,7 +115,7 @@ class InvitationsControllerTest < ActionDispatch::IntegrationTest
   test "event page colours invitees by whether they have an account" do
     sign_in_as users(:one)
     post event_invitations_path(@event), params: { emails: users(:one).email }
-    get event_path(@event)
+    get edit_event_path(@event, tab: "invitees")
 
     assert_select "#invitations li", 2
     assert_select "li.invitee-registered", text: /#{users(:one).email}/
@@ -140,7 +140,7 @@ class InvitationsControllerTest < ActionDispatch::IntegrationTest
       delete event_invitation_path(@event, invitation)
     end
 
-    assert_redirected_to event_path(@event)
+    assert_redirected_to edit_event_path(@event, tab: "invitees")
     assert_equal "Removed #{users(:two).email}.", flash[:notice]
   end
 
@@ -170,7 +170,7 @@ class InvitationsControllerTest < ActionDispatch::IntegrationTest
 
   test "event page has a remove button for each invitee" do
     sign_in_as users(:one)
-    get event_path(@event)
+    get edit_event_path(@event, tab: "invitees")
 
     assert_select "#invitations li form[action=?] button", event_invitation_path(@event, invitations(:one))
   end

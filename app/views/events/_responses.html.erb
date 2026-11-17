@@ -1,0 +1,23 @@
+<% if invitations.any? %>
+  <ul class="list-group mb-3" id="responses">
+    <% invitations.each do |invitation| %>
+      <% invitee = invitation.invitee %>
+      <li class="list-group-item d-flex justify-content-between align-items-center">
+        <span>
+          <% if invitee.name.present? %><strong><%= invitee.name %></strong><% end %>
+          <%= invitee.email %>
+          <% if invitation.reasoning.present? %>
+            <span class="d-block small text-body-secondary"><%= invitation.reasoning %></span>
+          <% end %>
+        </span>
+        <span class="badge text-bg-light"><%= Invitation::ANSWER_LABELS[invitation.status] || "No response" %></span>
+      </li>
+    <% end %>
+  </ul>
+<% else %>
+  <p class="text-body-secondary">No one has been invited yet.</p>
+<% end %>
+
+<%= link_to edit_event_path(event, tab: "invitees"), class: "btn btn-outline-primary" do %>
+  <i class="bi bi-people" aria-hidden="true"></i> Manage invitees
+<% end %>
