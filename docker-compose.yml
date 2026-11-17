@@ -1,0 +1,30 @@
+# Runs the app in production next to the nginx of ~/Projects/gt-workshop, which
+# serves it at https://app.example.com/events.
+#
+#   RAILS_MASTER_KEY=$(cat config/master.key) docker compose up -d --build
+
+services:
+  letsgatherall:
+    image: letsgatherall
+    container_name: letsgatherall
+    build:
+      context: .
+      args:
+        RAILS_RELATIVE_URL_ROOT: /events
+    restart: unless-stopped
+    environment:
+      RAILS_RELATIVE_URL_ROOT: /events
+      RAILS_MASTER_KEY: ${RAILS_MASTER_KEY:?set it from config/master.key}
+      # Run the jobs (emails, reminders) inside the web server.
+      SOLID_QUEUE_IN_PUMA: "true"
+    volumes:
+      - storage:/rails/storage
+    networks:
+      - gt-workshop_default
+
+volumes:
+  storage:
+
+networks:
+  gt-workshop_default:
+    external: true

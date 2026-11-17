@@ -64,7 +64,9 @@ COPY . .
 # -j 1 disable parallel compilation to avoid a QEMU bug: https://github.com/rails/bootsnap/issues/495
 RUN bundle exec bootsnap precompile -j 1 app/ lib/
 
-# Precompiling assets for production without requiring secret RAILS_MASTER_KEY
+# Precompiling assets for production without requiring secret RAILS_MASTER_KEY.
+# The path the app is served under, if any, ends up in the URLs inside the CSS.
+ARG RAILS_RELATIVE_URL_ROOT
 RUN SECRET_KEY_BASE_DUMMY=1 ./bin/rails assets:precompile
 
 
