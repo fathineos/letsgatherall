@@ -4,14 +4,18 @@
     [ :description, :text_area, "Description", { rows: 4 } ],
     [ :location, :text_field, "Location", {} ],
     [ :starts_at, :datetime_local_field, "Starts at", { required: true } ],
-    [ :duration_minutes, :number_field, "Duration (minutes)", { min: 1, step: 1 } ]
+    [ :duration_minutes, :number_field, "Duration (minutes)", { min: 1, step: 1 } ],
+    [ :min_accepted, :number_field, "Minimum accepted", { min: 1, step: 1,
+        hint: "How many invitees must answer Yes for the event to happen. Leave empty for no minimum." } ]
   ].each do |field, type, label, options| %>
+    <% hint = options.delete(:hint) %>
     <div class="mb-3">
       <%= form.label field, label, class: "form-label" %>
       <%= form.public_send type, field, class: [ "form-control", ("is-invalid" if event.errors[field].any?) ], **options %>
       <% if event.errors[field].any? %>
         <div class="invalid-feedback"><%= event.errors[field].to_sentence %></div>
       <% end %>
+      <% if hint %><div class="form-text"><%= hint %></div><% end %>
     </div>
   <% end %>
   <fieldset class="mb-3" data-controller="reminder">

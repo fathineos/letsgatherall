@@ -1,0 +1,15 @@
+<p>Someone has backed out, so <strong><%= @event.name %></strong> no longer has enough people.</p>
+
+<p>
+  Only <%= @event.accepted_count %> of the <%= @event.min_accepted %> needed have accepted.
+  The event will only happen if more people say yes.
+</p>
+
+<p>
+  <% if @event.location.present? %>
+    <strong>Where:</strong> <%= @event.location %><br>
+  <% end %>
+  <strong>When:</strong> <%= l @event.starts_at, format: :long %>
+</p>
+
+<p>Can you make it? <%= link_to "Update your response", rsvp_url(@invitation.token) %></p>

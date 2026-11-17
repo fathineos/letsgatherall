@@ -40,7 +40,7 @@
                   <span class="response-count <%= colour %>" title="<%= label %>">
                     <i class="bi <%= icon %>" aria-hidden="true"></i>
                     <span class="visually-hidden"><%= label %>:</span>
-                    <%= count %>
+                    <%= label == "Accepted" && event.min_accepted ? "#{count}/#{event.min_accepted}" : count %>
                   </span>
                 <% end %>
               </p>

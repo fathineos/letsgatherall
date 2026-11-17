@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_15_100000) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_17_100000) do
   create_table "event_administrations", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.integer "event_id", null: false
@@ -26,6 +26,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_15_100000) do
     t.text "description"
     t.integer "duration_minutes"
     t.string "location"
+    t.integer "min_accepted"
     t.string "name"
     t.integer "notification_interval"
     t.boolean "notifications_repeat"

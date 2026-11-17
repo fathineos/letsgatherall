@@ -7,4 +7,12 @@ class EventMailerPreview < ActionMailer::Preview
   def reminder
     EventMailer.reminder(Invitation.take)
   end
+
+  def minimum_reached
+    EventMailer.minimum_reached(Invitation.take)
+  end
+
+  def minimum_lost
+    EventMailer.minimum_lost(Invitation.take)
+  end
 end

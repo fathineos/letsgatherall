@@ -9,7 +9,24 @@ class EventMailer < ApplicationMailer
     rsvp invitation, subject: "Reminder: can you make it to #{invitation.event.name}?"
   end
 
+  # Sent to every invitee when enough people have said yes, and again if
+  # someone backs out and the event drops below the minimum.
+  def minimum_reached(invitation)
+    minimum_change invitation, subject: "#{invitation.event.name} is happening!"
+  end
+
+  def minimum_lost(invitation)
+    minimum_change invitation, subject: "#{invitation.event.name} no longer has enough people"
+  end
+
   private
+    def minimum_change(invitation, subject:)
+      @invitation = invitation
+      @event = invitation.event
+
+      mail subject: subject, to: invitation.invitee.email, reply_to: invitation.inviter.email
+    end
+
     def rsvp(invitation, subject:)
       @invitation = invitation
       @event = invitation.event

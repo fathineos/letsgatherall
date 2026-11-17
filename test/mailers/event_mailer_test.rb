@@ -37,4 +37,17 @@ class EventMailerTest < ActionMailer::TestCase
     assert_not_includes mail.text_part.body.to_s, "Where"
     assert_not_includes mail.html_part.body.to_s, "Where"
   end
+
+  test "minimum emails tell invitees whether the event is happening" do
+    @invitation.event.update!(min_accepted: 1)
+
+    reached = EventMailer.minimum_reached(@invitation)
+    assert_equal [ "invitee@example.com" ], reached.to
+    assert_equal "Birthday Party is happening!", reached.subject
+    assert_includes reached.text_part.body.to_s, "1 of the 1 needed have accepted"
+
+    lost = EventMailer.minimum_lost(@invitation)
+    assert_equal "Birthday Party no longer has enough people", lost.subject
+    assert_includes lost.html_part.body.to_s, "rsvps/token_one"
+  end
 end

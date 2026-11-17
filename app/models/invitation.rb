@@ -24,6 +24,9 @@ class Invitation < ApplicationRecord
   def respond(answer, reasoning: nil)
     return false unless self.class.statuses.key?(answer)
 
-    update(status: answer, reasoning: reasoning.presence, responded_at: Time.current)
+    accepted_before = event.accepted_count
+    saved = update(status: answer, reasoning: reasoning.presence, responded_at: Time.current)
+    event.announce_minimum_change(accepted_before) if saved
+    saved
   end
 end
