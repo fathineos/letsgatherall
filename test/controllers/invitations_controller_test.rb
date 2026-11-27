@@ -43,7 +43,7 @@ class InvitationsControllerTest < ActionDispatch::IntegrationTest
 
     assert_equal "Added 1 invitee.", flash[:notice]
     assert_includes flash[:alert], "Already invited: #{users(:two).email}."
-    assert_includes flash[:alert], "Not valid email addresses: not-an-email."
+    assert_includes flash[:alert], "Not valid email addresses or 10-digit phone numbers: not-an-email."
   end
 
   test "create with nothing to add shows an alert" do
@@ -52,7 +52,7 @@ class InvitationsControllerTest < ActionDispatch::IntegrationTest
     assert_no_difference "Invitation.count" do
       post event_invitations_path(@event), params: { emails: " , " }
     end
-    assert_equal "Enter at least one email address.", flash[:alert]
+    assert_equal "Enter at least one email address or phone number.", flash[:alert]
   end
 
   test "create is limited to the creator's events" do

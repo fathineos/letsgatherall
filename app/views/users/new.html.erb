@@ -8,12 +8,14 @@
         [ :username, :text_field, { autocomplete: "username", autofocus: true } ],
         [ :name, :text_field, { autocomplete: "name" } ],
         [ :email, :email_field, { autocomplete: "email" } ],
+        [ :phone, :telephone_field, { autocomplete: "tel", required: false, inputmode: "numeric", pattern: "\\d{10}", maxlength: 10,
+                                      placeholder: "10 digits, optional" } ],
         [ :password, :password_field, { autocomplete: "new-password", minlength: 8, maxlength: 72 } ],
         [ :password_confirmation, :password_field, { autocomplete: "new-password", maxlength: 72 } ]
       ].each do |field, type, options| %>
         <div class="mb-3">
           <%= form.label field, field.to_s.humanize, class: "form-label" %>
-          <%= form.public_send type, field, required: true, class: [ "form-control", ("is-invalid" if @user.errors[field].any?) ], **options %>
+          <%= form.public_send type, field, class: [ "form-control", ("is-invalid" if @user.errors[field].any?) ], **{ required: true }.merge(options) %>
           <% if @user.errors[field].any? %>
             <div class="invalid-feedback"><%= @user.errors[field].to_sentence %></div>
           <% end %>

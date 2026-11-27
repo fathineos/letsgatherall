@@ -17,6 +17,6 @@ class InviteeSearchesController < ApplicationController
           .order(:name, :username).limit(LIMIT)
     end
 
-    render json: users.map { |user| user.slice(:name, :username, :email) }
+    render json: users.map { |user| user.slice(:name, :username, :email, :phone) }
   end
 end

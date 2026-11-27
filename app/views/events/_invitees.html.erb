@@ -4,7 +4,7 @@
   <%= form.label :emails, "Add an invitee", class: "form-label" %>
   <div class="input-group position-relative">
     <%= form.text_field :emails, required: true, autocomplete: "off", class: "form-control",
-          placeholder: "Search by username, name or email, or enter an email address",
+          placeholder: "Search by username, name, email or phone, or enter an email or phone number",
           role: "combobox", "aria-expanded": "false", "aria-controls": "invitee-suggestions",
           data: { invitee_search_target: "input", action: "input->invitee-search#search keydown->invitee-search#keydown" } %>
     <%= form.button class: "btn btn-primary" do %>
@@ -13,7 +13,7 @@
     <div class="list-group position-absolute top-100 start-0 w-100 mt-1 shadow z-3" id="invitee-suggestions"
          role="listbox" hidden data-invitee-search-target="results"></div>
   </div>
-  <div class="form-text">Pick an existing user, or enter any email address to invite someone new. You can also paste several addresses separated by commas, spaces or new lines.</div>
+  <div class="form-text">Pick an existing user, or enter any email address or 10-digit phone number to invite someone new. Phone numbers are invited by text message. You can also paste several, separated by commas, spaces or new lines.</div>
 <% end %>
 
 <% if invitations.any? %>
@@ -27,23 +27,23 @@
       <li class="list-group-item d-flex justify-content-between align-items-center <%= invitee.password_set? ? "invitee-registered" : "invitee-unregistered" %>">
         <span>
           <% if invitee.name.present? %><strong><%= invitee.name %></strong><% end %>
-          <%= invitee.email %>
+          <%= invitee.contact %>
           <span class="visually-hidden">(<%= invitee.password_set? ? "has an account" : "no account yet" %>)</span>
         </span>
         <span class="d-flex align-items-center gap-2">
           <span class="badge text-bg-light"><%= Invitation::ANSWER_LABELS[invitation.status] || "No response" %></span>
           <% unless invitation.status %>
             <%= button_to resend_event_invitation_path(event, invitation), class: "btn btn-outline-primary btn-sm",
-                  title: "Send invitation to #{invitee.email}" do %>
+                  title: "Send invitation to #{invitee.contact}" do %>
               <i class="bi bi-send" aria-hidden="true"></i>
-              <span class="visually-hidden">Send invitation to <%= invitee.email %></span>
+              <span class="visually-hidden">Send invitation to <%= invitee.contact %></span>
             <% end %>
           <% end %>
           <%= button_to event_invitation_path(event, invitation), method: :delete,
-                class: "btn btn-sm btn-outline-danger border-0", title: "Remove #{invitee.email}",
-                data: { turbo_confirm: "Remove #{invitee.email} from the invitees?" } do %>
+                class: "btn btn-sm btn-outline-danger border-0", title: "Remove #{invitee.contact}",
+                data: { turbo_confirm: "Remove #{invitee.contact} from the invitees?" } do %>
             <i class="bi bi-x-lg" aria-hidden="true"></i>
-            <span class="visually-hidden">Remove <%= invitee.email %></span>
+            <span class="visually-hidden">Remove <%= invitee.contact %></span>
           <% end %>
         </span>
       </li>

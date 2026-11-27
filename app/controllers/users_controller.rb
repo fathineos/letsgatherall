@@ -19,7 +19,7 @@ class UsersController < ApplicationController
 
   private
     def user_params
-      params.expect(user: %i[ username name email password password_confirmation ])
+      params.expect(user: %i[ username name email phone password password_confirmation ])
     end
 
     def redirect_if_authenticated

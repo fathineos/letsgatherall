@@ -79,8 +79,7 @@ class Event < ApplicationRecord
       next if (last_emailed[invitation.id] || invitation.created_at) > cutoff
 
       notification_logs.create!(invitation: invitation, notification_type: "reminder", sent_at: now)
-      mail = last_reminder?(now) ? EventMailer.reminder(invitation, last: true) : EventMailer.reminder(invitation)
-      mail.deliver_later
+      last_reminder?(now) ? invitation.notify(:reminder, last: true) : invitation.notify(:reminder)
     end
   end
 
@@ -99,9 +98,9 @@ class Event < ApplicationRecord
 
     accepted_after = accepted_count
     if accepted_before < min_accepted && accepted_after >= min_accepted
-      invitations.includes(:invitee).each { |invitation| EventMailer.minimum_reached(invitation).deliver_later }
+      invitations.includes(:invitee).each { |invitation| invitation.notify(:minimum_reached) }
     elsif accepted_before >= min_accepted && accepted_after < min_accepted
-      invitations.includes(:invitee).each { |invitation| EventMailer.minimum_lost(invitation).deliver_later }
+      invitations.includes(:invitee).each { |invitation| invitation.notify(:minimum_lost) }
     end
   end
 
@@ -110,7 +109,7 @@ class Event < ApplicationRecord
     return if cancellation_notified_at || expired? || !cancelled?
 
     update_column(:cancellation_notified_at, Time.current)
-    invitations.includes(:invitee).each { |invitation| EventMailer.cancelled(invitation).deliver_later }
+    invitations.includes(:invitee).each { |invitation| invitation.notify(:cancelled) }
   end
 
   # True when no further automatic reminder will follow one sent at +now+,
@@ -143,20 +142,31 @@ class Event < ApplicationRecord
     def empty? = to_a.all?(&:empty?)
   end
 
-  # Invites everyone in a free-form list of email addresses (separated by
-  # commas, semicolons or whitespace). Unknown emails get a password-less User.
-  def invite(emails, inviter:)
+  # Invites everyone in a free-form list of email addresses and 10-digit phone
+  # numbers (separated by commas, semicolons or whitespace). Emails are invited
+  # by email and phone numbers by SMS. Unknown contacts get a password-less User.
+  def invite(contacts, inviter:)
     result = InviteResult.new([], [], [])
 
-    emails.to_s.downcase.split(/[\s,;]+/).reject(&:blank?).uniq.each do |email|
-      next result.invalid << email unless URI::MailTo::EMAIL_REGEXP.match?(email)
+    contacts.to_s.downcase.split(/[\s,;]+/).reject(&:blank?).uniq.each do |contact|
+      phone = User.normalize_value_for(:phone, contact)
 
-      invitee = User.create_with(name: nil).find_or_create_by!(email: email)
-      invitation = invitations.build(invitee: invitee, inviter: inviter)
-      next result.already_invited << email unless invitation.save
+      if URI::MailTo::EMAIL_REGEXP.match?(contact)
+        invitee = User.create_with(name: nil).find_or_create_by!(email: contact)
+        channel = :email
+      elsif phone&.match?(User::PHONE_FORMAT)
+        contact = phone
+        invitee = User.find_or_create_by!(phone: phone)
+        channel = :sms
+      else
+        next result.invalid << contact
+      end
+
+      invitation = invitations.build(invitee: invitee, inviter: inviter, channel: channel)
+      next result.already_invited << contact unless invitation.save
 
       invitation.send_invitation
-      result.added << email
+      result.added << contact
     end
 
     result
