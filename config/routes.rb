@@ -11,6 +11,8 @@ Rails.application.routes.draw do
     resources :invitations, only: %i[ create destroy ] do
       post :resend, on: :member
     end
+    get "administrator_search", to: "administrator_searches#index"
+    resources :administrators, only: %i[ create destroy ]
   end
   resources :rsvps, param: :token, only: %i[ show update ]
   # Define your application routes per the DSL in https://guides.rubyonrails.org/routing.html

@@ -6,7 +6,7 @@ class InviteeSearchesController < ApplicationController
   LIMIT = 8
 
   def index
-    event = Current.user.created_events.find(params[:event_id])
+    event = Current.user.managed_events.find(params[:event_id])
     query = params[:q].to_s.strip
 
     users = if query.length < MIN_QUERY_LENGTH

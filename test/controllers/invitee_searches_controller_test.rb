@@ -56,7 +56,7 @@ class InviteeSearchesControllerTest < ActionDispatch::IntegrationTest
     sign_in_as users(:one)
     get edit_event_path(@event, tab: "invitees")
 
-    assert_select "form[data-controller=invitee-search] input[name=emails][data-invitee-search-target=input]"
-    assert_select "form[data-controller=invitee-search] button", /Add/
+    assert_select "form[data-controller=user-search] input[name=emails][data-user-search-target=input]"
+    assert_select "form[data-controller=user-search] button", /Add/
   end
 end

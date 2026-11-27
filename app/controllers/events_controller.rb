@@ -14,22 +14,22 @@ class EventsController < ApplicationController
   end
 
   def show
-    @event = Current.user.created_events.find(params[:id])
-    load_invitations
+    @event = Current.user.managed_events.find(params[:id])
+    load_people
   end
 
   def edit
-    @event = Current.user.created_events.find(params[:id])
-    load_invitations
+    @event = Current.user.managed_events.find(params[:id])
+    load_people
   end
 
   def update
-    @event = Current.user.created_events.find(params[:id])
+    @event = Current.user.managed_events.find(params[:id])
 
     if @event.update(event_params)
       redirect_to @event, notice: "Event updated."
     else
-      load_invitations
+      load_people
       render :edit, status: :unprocessable_entity
     end
   end
@@ -42,8 +42,10 @@ class EventsController < ApplicationController
   end
 
   private
-    def load_invitations
+    # The invitees and co-administrators listed on the event's tabs.
+    def load_people
       @invitations = @event.invitations.includes(:invitee).order(:created_at, :id)
+      @administrations = @event.event_administrations.includes(:user).order(:created_at, :id)
     end
 
     def event_params

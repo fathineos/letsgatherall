@@ -1,0 +1,24 @@
+<% manageable = event.created_by?(Current.user) %>
+<% if manageable %>
+  <%= form_with url: event_administrators_path(event), class: "mb-4",
+        data: { controller: "user-search", user_search_url_value: event_administrator_search_path(event),
+                action: "click@window->user-search#clickOutside" } do |form| %>
+    <%= form.label :contacts, "Add an administrator", class: "form-label" %>
+    <div class="input-group position-relative">
+      <%= form.text_field :contacts, required: true, autocomplete: "off", class: "form-control",
+            placeholder: "Search by username, name, email or phone, or enter an email or phone number",
+            role: "combobox", "aria-expanded": "false", "aria-controls": "administrator-suggestions",
+            data: { user_search_target: "input", action: "input->user-search#search keydown->user-search#keydown" } %>
+      <%= form.button class: "btn btn-primary" do %>
+        <i class="bi bi-person-plus" aria-hidden="true"></i> Add
+      <% end %>
+      <div class="list-group position-absolute top-100 start-0 w-100 mt-1 shadow z-3" id="administrator-suggestions"
+           role="listbox" hidden data-user-search-target="results"></div>
+    </div>
+    <div class="form-text">Administrators can edit the event and manage its invitees. They are told by email or text message; anyone without an account has to sign up with that email or phone number first.</div>
+  <% end %>
+<% else %>
+  <p class="text-body-secondary">Only the creator can add or remove administrators.</p>
+<% end %>
+
+<%= render "administrator_list", creator: event.creator, administrations: administrations, removable: manageable %>

@@ -1,18 +1,20 @@
 <% content_for :title, "Edit #{@event.name_was}" %>
-<% invitees_tab = params[:tab] == "invitees" %>
 <div class="row justify-content-center">
   <div class="col-md-8 col-lg-6">
     <h1 class="h3 mb-3">Edit event</h1>
 
-    <%= render "tabs", invitees_tab: invitees_tab, count: @invitations.size %>
+    <%= render "tabs", invitees_count: @invitations.size, administrators_count: @administrations.size + (@event.creator ? 1 : 0) %>
 
     <div class="tab-content">
-      <div class="tab-pane fade <%= "show active" unless invitees_tab %>" id="details-pane" role="tabpanel" aria-labelledby="details-tab">
+      <%= tag.div class: event_pane_class("details"), id: "details-pane", role: "tabpanel", "aria-labelledby": "details-tab" do %>
         <%= render "form", event: @event, submit_label: "Save changes", cancel_path: event_path(@event) %>
-      </div>
-      <div class="tab-pane fade <%= "show active" if invitees_tab %>" id="invitees-pane" role="tabpanel" aria-labelledby="invitees-tab">
+      <% end %>
+      <%= tag.div class: event_pane_class("invitees"), id: "invitees-pane", role: "tabpanel", "aria-labelledby": "invitees-tab" do %>
         <%= render "invitees", event: @event, invitations: @invitations %>
-      </div>
+      <% end %>
+      <%= tag.div class: event_pane_class("administrators"), id: "administrators-pane", role: "tabpanel", "aria-labelledby": "administrators-tab" do %>
+        <%= render "administrators", event: @event, administrations: @administrations %>
+      <% end %>
     </div>
   </div>
 </div>

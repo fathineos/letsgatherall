@@ -1,0 +1,12 @@
+<%= @inviter %> made you an administrator of <%= @event.name %>.
+
+<% if @event.location.present? -%>
+Where: <%= @event.location %>
+<% end -%>
+When: <%= l @event.starts_at, format: :long %>
+
+<% if @user.password_set? -%>
+You can edit the event and manage its invitees: <%= event_url(@event) %>
+<% else -%>
+You don't have an account yet. To get administrator privileges, sign up with this email address (<%= @user.email %>): <%= new_user_url %>
+<% end -%>

@@ -149,23 +149,47 @@ class Event < ApplicationRecord
     result = InviteResult.new([], [], [])
 
     contacts.to_s.downcase.split(/[\s,;]+/).reject(&:blank?).uniq.each do |contact|
-      phone = User.normalize_value_for(:phone, contact)
+      invitee = User.find_or_create_by_contact(contact)
+      next result.invalid << contact unless invitee
 
-      if URI::MailTo::EMAIL_REGEXP.match?(contact)
-        invitee = User.create_with(name: nil).find_or_create_by!(email: contact)
-        channel = :email
-      elsif phone&.match?(User::PHONE_FORMAT)
-        contact = phone
-        invitee = User.find_or_create_by!(phone: phone)
-        channel = :sms
-      else
-        next result.invalid << contact
-      end
+      channel = invitee.email == contact ? :email : :sms
+      contact = invitee.phone if channel == :sms
 
       invitation = invitations.build(invitee: invitee, inviter: inviter, channel: channel)
       next result.already_invited << contact unless invitation.save
 
       invitation.send_invitation
+      result.added << contact
+    end
+
+    result
+  end
+
+  def created_by?(user)
+    creator_id == user.id
+  end
+
+  AdministratorResult = Struct.new(:added, :already_administrators, :invalid) do
+    def empty? = to_a.all?(&:empty?)
+  end
+
+  # Makes co-administrators of everyone in a free-form list of usernames, email
+  # addresses and 10-digit phone numbers, and tells each of them: by SMS when
+  # added by phone number, else by email. Unknown addresses and numbers get a
+  # password-less User, who can administer the event after signing up.
+  def add_administrators(contacts)
+    result = AdministratorResult.new([], [], [])
+
+    contacts.to_s.downcase.split(/[\s,;]+/).reject(&:blank?).uniq.each do |contact|
+      user = User.find_or_create_by_contact(contact) || User.find_by(username: contact)
+      next result.invalid << contact unless user
+      next result.already_administrators << contact if created_by?(user)
+
+      administration = event_administrations.build(user: user)
+      next result.already_administrators << contact unless administration.save
+
+      by_phone = user.phone.present? && User.normalize_value_for(:phone, contact) == user.phone
+      administration.send_notification(by_phone || user.email.blank? ? :sms : :email)
       result.added << contact
     end
 

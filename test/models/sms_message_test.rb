@@ -10,22 +10,34 @@ class SmsMessageTest < ActiveSupport::TestCase
     @invitation = @event.invitations.create!(invitee: User.create!(phone: "5551234567"), inviter: users(:one), channel: "sms")
   end
 
-  test "invitation text names the event, details and the RSVP link" do
+  test "invitation text names the inviter, event, time, place and RSVP link" do
     body = SmsMessage.new(@invitation).invitation
 
-    assert_includes body, "Creator One invited you to Birthday Party."
-    assert_includes body, "Where: Community Hall."
-    assert_includes body, "http://example.com/rsvps/#{@invitation.token}"
+    assert_equal "Creator One invites you: Birthday Party, 1/10 21:00, Community Hall. RSVP: http://example.com/rsvps/#{@invitation.token}", body
   end
 
   test "reminders and the other notifications have their own text" do
     message = SmsMessage.new(@invitation)
 
-    assert_match(/\AReminder: can you make it/, message.reminder)
-    assert_match(/\ALast reminder: can you make it/, message.reminder(last: true))
-    assert_includes message.minimum_reached, "Birthday Party is happening!"
-    assert_includes message.minimum_lost, "no longer has enough people"
-    assert_includes message.cancelled, "Birthday Party is cancelled"
+    assert_match(/\AReminder: Birthday Party, /, message.reminder)
+    assert_match(/\ALast reminder: Birthday Party, /, message.reminder(last: true))
+    assert_includes message.minimum_reached, "Birthday Party is on, 1/10 21:00!"
+    assert_includes message.minimum_lost, "Birthday Party: only 1/2 yes now."
+    assert_equal "Birthday Party, 1/10 21:00, is cancelled: only 1/2 said yes.", message.cancelled
+  end
+
+  test "every text fits in one SMS, even with long names" do
+    @event.update!(name: "An extraordinarily long event name " * 3, location: "A very long location name " * 3,
+                   starts_at: Time.zone.local(2026, 12, 31, 23, 59))
+    @invitation.inviter.update!(name: "Maximiliana Wolfeschlegelstein")
+    host = { host: "minipc.tail9433b.ts.net", protocol: "https", script_name: "/events" }
+    link = Rails.application.routes.url_helpers.rsvp_url(@invitation.token, **host)
+    message = SmsMessage.new(@invitation)
+
+    [ message.invitation, message.reminder(last: true), message.minimum_reached, message.minimum_lost, message.cancelled ].each do |body|
+      length = body.sub(%r{http\S+}, link).length
+      assert_operator length, :<=, 160, body
+    end
   end
 
   test "notify sends over the invitee's channel" do

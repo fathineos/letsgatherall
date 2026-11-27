@@ -1,8 +1,8 @@
 import { Controller } from "@hotwired/stimulus"
 
-// Suggests registered users while typing in the invitee field. Picking one
-// fills in their email; the form's Add button then invites them. Typing a
-// new email address still works.
+// Suggests users while typing in the invitee or administrator field. Picking
+// one fills in their email or phone; the form's Add button then adds them.
+// Typing an address or number by hand still works.
 export default class extends Controller {
   static targets = [ "input", "results" ]
   static values = { url: String }
@@ -56,7 +56,7 @@ export default class extends Controller {
     return item
   }
 
-  // Invite by phone when that's what was searched for or all we have, else by email.
+  // Add by phone when that's what was searched for or all we have, else by email.
   contactFor(user) {
     const searchedForPhone = /^[\d\s\-().]+$/.test(this.inputTarget.value.trim())
     return (searchedForPhone && user.phone) || user.email || user.phone

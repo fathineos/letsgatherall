@@ -8,11 +8,13 @@
     <% @events.each do |event| %>
       <div class="col">
         <div class="card h-100 position-relative">
-          <%= button_to event, method: :delete, class: "btn btn-sm btn-outline-danger border-0",
-                form_class: "position-absolute top-0 end-0 m-2 z-2", title: "Delete event",
-                data: { turbo_confirm: "Delete #{event.name}? Its invitees and their responses will be deleted too." } do %>
-            <i class="bi bi-trash" aria-hidden="true"></i>
-            <span class="visually-hidden">Delete <%= event.name %></span>
+          <% if event.created_by?(Current.user) %>
+            <%= button_to event, method: :delete, class: "btn btn-sm btn-outline-danger border-0",
+                  form_class: "position-absolute top-0 end-0 m-2 z-2", title: "Delete event",
+                  data: { turbo_confirm: "Delete #{event.name}? Its invitees and their responses will be deleted too." } do %>
+              <i class="bi bi-trash" aria-hidden="true"></i>
+              <span class="visually-hidden">Delete <%= event.name %></span>
+            <% end %>
           <% end %>
           <div class="card-body">
             <h2 class="card-title h5 pe-5">

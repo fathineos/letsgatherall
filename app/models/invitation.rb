@@ -45,6 +45,14 @@ class Invitation < ApplicationRecord
     saved
   end
 
+  def recipient
+    invitee
+  end
+
+  def sms_message
+    SmsMessage.new(self)
+  end
+
   private
     def invitee_can_be_reached
       if via_email? && invitee&.email.blank?
