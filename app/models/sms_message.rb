@@ -1,6 +1,6 @@
 # The text of each notification when an invitee is reached by SMS. It mirrors
-# EventMailer: one method per email, each returning the message body. Messages
-# are kept short and link to the RSVP page instead of listing each answer.
+# EventMailer: one method per email, each returning the message body. Texts are
+# kept short: long names are cut, and the RSVP page has the rest of the details.
 class SmsMessage
   def initialize(invitation)
     @invitation = invitation
@@ -8,33 +8,43 @@ class SmsMessage
   end
 
   def invitation
-    "#{inviter} invited you to #{@event.name}. #{details} Can you make it? #{rsvp_url}"
+    where = ", #{@event.location.truncate(15)}" if @event.location.present?
+    "#{inviter} invites you: #{name}, #{time}#{where}. RSVP: #{rsvp_url}"
   end
 
   def reminder(last: false)
     prefix = last ? "Last reminder" : "Reminder"
-    "#{prefix}: can you make it to #{@event.name}? #{details} #{rsvp_url}"
+    "#{prefix}: #{name}, #{time}. RSVP: #{rsvp_url}"
   end
 
   def minimum_reached
-    "#{@event.name} is happening! #{@event.accepted_count} of the #{@event.min_accepted} needed have accepted. #{details} #{rsvp_url}"
+    "#{name} is on, #{time}! #{tally} yes. #{rsvp_url}"
   end
 
   def minimum_lost
-    "#{@event.name} no longer has enough people: only #{@event.accepted_count} of the #{@event.min_accepted} needed have accepted. Can you make it? #{rsvp_url}"
+    "#{name}: only #{tally} yes now. RSVP: #{rsvp_url}"
   end
 
   def cancelled
-    "#{@event.name} is cancelled. The response deadline passed and only #{@event.accepted_count} of the #{@event.min_accepted} people needed said yes."
+    "#{name}, #{time}, is cancelled: only #{tally} said yes."
   end
 
   private
     def inviter
-      @invitation.inviter.name.presence || @invitation.inviter.contact
+      (@invitation.inviter.name.presence || @invitation.inviter.contact).truncate(14)
     end
 
-    def details
-      [ ("Where: #{@event.location}." if @event.location.present?), "When: #{I18n.l(@event.starts_at, format: :long)}." ].compact.join(" ")
+    def name
+      @event.name.truncate(25)
+    end
+
+    # Day/month and time; the year goes without saying.
+    def time
+      I18n.l(@event.starts_at, format: "%-d/%-m %H:%M")
+    end
+
+    def tally
+      "#{@event.accepted_count}/#{@event.min_accepted}"
     end
 
     def rsvp_url

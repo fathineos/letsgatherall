@@ -4,11 +4,10 @@
   <%= render "reminder_bell", event: @event %>
 </h1>
 
-<% invitees_tab = params[:tab] == "invitees" %>
-<%= render "tabs", invitees_tab: invitees_tab, count: @invitations.size %>
+<%= render "tabs", invitees_count: @invitations.size, administrators_count: @administrations.size + (@event.creator ? 1 : 0) %>
 
 <div class="tab-content">
-  <div class="tab-pane fade <%= "show active" unless invitees_tab %>" id="details-pane" role="tabpanel" aria-labelledby="details-tab">
+  <%= tag.div class: event_pane_class("details"), id: "details-pane", role: "tabpanel", "aria-labelledby": "details-tab" do %>
     <dl class="row">
       <dt class="col-sm-3">Starts at</dt>
       <dd class="col-sm-9"><%= l @event.starts_at, format: :long %></dd>
@@ -66,8 +65,17 @@
     <%= link_to edit_event_path(@event), class: "btn btn-outline-primary" do %>
       <i class="bi bi-pencil" aria-hidden="true"></i> Edit
     <% end %>
-  </div>
-  <div class="tab-pane fade <%= "show active" if invitees_tab %>" id="invitees-pane" role="tabpanel" aria-labelledby="invitees-tab">
+  <% end %>
+  <%= tag.div class: event_pane_class("invitees"), id: "invitees-pane", role: "tabpanel", "aria-labelledby": "invitees-tab" do %>
     <%= render "responses", event: @event, invitations: @invitations %>
-  </div>
+  <% end %>
+  <%= tag.div class: event_pane_class("administrators"), id: "administrators-pane", role: "tabpanel", "aria-labelledby": "administrators-tab" do %>
+    <%= render "administrator_list", creator: @event.creator, administrations: @administrations, removable: false %>
+
+    <% if @event.created_by?(Current.user) %>
+      <%= link_to edit_event_path(@event, tab: "administrators"), class: "btn btn-outline-primary" do %>
+        <i class="bi bi-person-gear" aria-hidden="true"></i> Manage administrators
+      <% end %>
+    <% end %>
+  <% end %>
 </div>

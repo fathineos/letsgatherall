@@ -65,6 +65,23 @@ class User < ApplicationRecord
     where("LOWER(username) LIKE :p ESCAPE '\\' OR LOWER(name) LIKE :p ESCAPE '\\' OR LOWER(email) LIKE :p ESCAPE '\\' OR phone LIKE :p ESCAPE '\\'", p: pattern)
   }
 
+  # The user with this email address or 10-digit phone number, who is created
+  # without a password when unknown. Nil when the text is neither.
+  def self.find_or_create_by_contact(contact)
+    phone = normalize_value_for(:phone, contact.to_s)
+
+    if URI::MailTo::EMAIL_REGEXP.match?(contact.to_s)
+      create_with(name: nil).find_or_create_by!(email: contact)
+    elsif phone&.match?(PHONE_FORMAT)
+      find_or_create_by!(phone: phone)
+    end
+  end
+
+  # Events the user created or co-administers.
+  def managed_events
+    Event.where(creator_id: id).or(Event.where(id: event_administrations.select(:event_id)))
+  end
+
   # How to refer to the user when all that's known is how to reach them.
   def contact
     email.presence || phone

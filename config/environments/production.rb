@@ -57,8 +57,11 @@ Rails.application.configure do
   # Set this to true and configure the email server for immediate delivery to raise delivery errors.
   # config.action_mailer.raise_delivery_errors = false
 
-  # Set host to be used by links generated in mailer templates.
-  config.action_mailer.default_url_options = { host: "app.example.com", protocol: "https" }
+  # Set host to be used by links generated in mailer templates and text messages:
+  # the public host name, given as APP_HOST (see .env.example). Building the
+  # image only precompiles assets, which needs no host.
+  app_host = ENV.fetch("APP_HOST") { ENV["SECRET_KEY_BASE_DUMMY"] ? "localhost" : raise("Set APP_HOST to the public host name") }
+  config.action_mailer.default_url_options = { host: app_host, protocol: "https" }
 
   # The outgoing SMTP server is configured in config/application.rb.
 

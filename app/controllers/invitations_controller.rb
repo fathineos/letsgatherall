@@ -1,6 +1,6 @@
 class InvitationsController < ApplicationController
   def create
-    event = Current.user.created_events.find(params[:event_id])
+    event = Current.user.managed_events.find(params[:event_id])
     result = event.invite(Array(params[:emails]).join(" "), inviter: Current.user)
 
     redirect_to invitees_tab(event), **flash_for(result)
@@ -9,7 +9,7 @@ class InvitationsController < ApplicationController
   # Takes someone off the invitee list. A removed yes can bring the event below
   # its minimum, which the remaining invitees are told about.
   def destroy
-    event = Current.user.created_events.find(params[:event_id])
+    event = Current.user.managed_events.find(params[:event_id])
     invitation = event.invitations.find(params[:id])
 
     accepted_before = event.accepted_count
@@ -21,7 +21,7 @@ class InvitationsController < ApplicationController
 
   # Emails the invitation again to an invitee who hasn't responded.
   def resend
-    event = Current.user.created_events.find(params[:event_id])
+    event = Current.user.managed_events.find(params[:event_id])
     invitation = event.invitations.find(params[:id])
 
     if invitation.status

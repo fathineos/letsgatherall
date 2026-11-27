@@ -1,7 +1,8 @@
 @import 'bootstrap/scss/bootstrap';
 @import 'bootstrap-icons/font/bootstrap-icons';
 
-// Invitee list: green for people with an account, orange for invite-only emails.
+// Invitee and administrator lists: green for people with an account, orange
+// for those without one.
 .invitee-registered {
   background-color: tint-color($green, 80%);
   border-color: tint-color($green, 60%);

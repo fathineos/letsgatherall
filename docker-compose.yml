@@ -1,5 +1,5 @@
 # Runs the app in production next to the nginx of ~/Projects/gt-workshop, which
-# serves it at https://app.example.com/events.
+# serves it under /events of the host name given as APP_HOST in .env (see .env.example).
 #
 #   RAILS_MASTER_KEY=$(cat config/master.key) docker compose up -d --build
 
@@ -15,6 +15,8 @@ services:
     environment:
       RAILS_RELATIVE_URL_ROOT: /events
       RAILS_MASTER_KEY: ${RAILS_MASTER_KEY:?set it from config/master.key}
+      # The host name of the links in emails and text messages.
+      APP_HOST: ${APP_HOST:?set it in .env}
       # Run the jobs (emails, reminders) inside the web server.
       SOLID_QUEUE_IN_PUMA: "true"
     volumes:

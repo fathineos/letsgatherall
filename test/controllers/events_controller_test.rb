@@ -239,7 +239,7 @@ class EventsControllerTest < ActionDispatch::IntegrationTest
     sign_in_as users(:one)
     get edit_event_path(events(:one))
 
-    assert_select ".nav-tabs .nav-link", 2
+    assert_select ".nav-tabs .nav-link", 3
     assert_select ".nav-link.active", text: "Details"
     assert_select "#details-pane.active form[action='#{event_path(events(:one))}']"
     assert_select "#invitees-pane:not(.active) #invitations"
@@ -257,7 +257,7 @@ class EventsControllerTest < ActionDispatch::IntegrationTest
     sign_in_as users(:one)
     get event_path(events(:one))
 
-    assert_select ".nav-tabs .nav-link", 2
+    assert_select ".nav-tabs .nav-link", 3
     assert_select ".nav-link.active", text: "Details"
     assert_select "#details-pane.active #reminders"
     assert_select "#invitees-pane:not(.active) #responses li", /Looking forward to it/
@@ -272,7 +272,7 @@ class EventsControllerTest < ActionDispatch::IntegrationTest
     sign_in_as users(:one)
     get new_event_path
 
-    assert_select ".nav-tabs .nav-link", 2
+    assert_select ".nav-tabs .nav-link", 3
     assert_select "#details-pane.active form[action='#{events_path}']"
     assert_select "#invitees-pane #invitees-placeholder"
   end
