@@ -8,6 +8,11 @@ class Invitation < ApplicationRecord
 
   validates :invitee_id, uniqueness: { scope: :event_id, message: "is already invited" }
 
+  # How the invitee is told about the event: by email or by text message.
+  enum :channel, { email: "email", sms: "sms" }, prefix: :via
+
+  validate :invitee_can_be_reached
+
   enum :status, { yes: "yes", no: "no", tentative: "tentative" }
 
   # How each answer is worded for invitees, in the order they are offered.
@@ -17,7 +22,17 @@ class Invitation < ApplicationRecord
   # that the next automatic reminder waits a full interval from now.
   def send_invitation
     notification_logs.create!(event: event, notification_type: "invitation", sent_at: Time.current)
-    EventMailer.invitation(self).deliver_later
+    notify :invitation
+  end
+
+  # Sends one of the event notifications (the EventMailer method names) over
+  # the invitee's channel.
+  def notify(kind, **options)
+    if via_sms?
+      SendSmsJob.perform_later(self, kind.to_s, **options)
+    else
+      EventMailer.public_send(kind, self, **options).deliver_later
+    end
   end
 
   # Records the invitee's answer; false when it isn't one of the statuses.
@@ -29,4 +44,13 @@ class Invitation < ApplicationRecord
     event.announce_minimum_change(accepted_before) if saved
     saved
   end
+
+  private
+    def invitee_can_be_reached
+      if via_email? && invitee&.email.blank?
+        errors.add(:invitee, "has no email address")
+      elsif via_sms? && invitee&.phone.blank?
+        errors.add(:invitee, "has no phone number")
+      end
+    end
 end

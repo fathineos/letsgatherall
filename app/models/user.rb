@@ -15,9 +15,18 @@ class User < ApplicationRecord
   has_many :sent_invitations, class_name: "Invitation", foreign_key: :inviter_id, dependent: :destroy
 
   normalizes :email, with: ->(email) { email.strip.downcase }
+  # Phone numbers are entered however people write them; separators are dropped.
+  normalizes :phone, with: ->(phone) { phone.gsub(/[\s\-().]/, "").presence }
   normalizes :username, with: ->(username) { username.strip.downcase.presence }
 
-  validates :email, presence: true, uniqueness: true
+  PHONE_FORMAT = /\A\d{10}\z/
+
+  # Invitees can be reached by email or by phone, so either is enough.
+  validates :email, presence: true, unless: :phone?
+  validates :email, uniqueness: true, allow_nil: true
+  validates :email, presence: true, on: :registration
+  validates :phone, format: { with: PHONE_FORMAT, message: "must be exactly 10 digits" },
+                    uniqueness: true, allow_nil: true
   validates :username, uniqueness: true, allow_nil: true,
                        format: { with: /\A[a-z0-9_]{3,30}\z/, message: "can only contain letters, numbers and underscores (3-30 characters)" }
   validates :username, :name, presence: true, on: :registration
@@ -28,7 +37,8 @@ class User < ApplicationRecord
   # record is claimed, so earlier invitations carry over to the new account.
   def self.register(attributes)
     attributes = attributes.to_h.symbolize_keys
-    invitee = find_by(email: attributes[:email].to_s)
+    phone = normalize_value_for(:phone, attributes[:phone].to_s)
+    invitee = find_by(email: attributes[:email].to_s) || (phone && find_by(phone: phone))
 
     user = invitee&.password_digest.nil? && invitee ? invitee : new
     user.assign_attributes(attributes)
@@ -49,11 +59,16 @@ class User < ApplicationRecord
     end
   end
 
-  # Users whose username, name or email contains the text.
+  # Users whose username, name, email or phone contains the text.
   scope :matching, ->(text) {
     pattern = "%#{sanitize_sql_like(text.to_s.strip.downcase)}%"
-    where("LOWER(username) LIKE :p ESCAPE '\\' OR LOWER(name) LIKE :p ESCAPE '\\' OR LOWER(email) LIKE :p ESCAPE '\\'", p: pattern)
+    where("LOWER(username) LIKE :p ESCAPE '\\' OR LOWER(name) LIKE :p ESCAPE '\\' OR LOWER(email) LIKE :p ESCAPE '\\' OR phone LIKE :p ESCAPE '\\'", p: pattern)
   }
+
+  # How to refer to the user when all that's known is how to reach them.
+  def contact
+    email.presence || phone
+  end
 
   def password_set?
     password_digest.present?

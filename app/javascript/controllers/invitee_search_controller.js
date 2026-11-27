@@ -40,13 +40,13 @@ export default class extends Controller {
     item.type = "button"
     item.setAttribute("role", "option")
     item.className = "list-group-item list-group-item-action"
-    item.dataset.email = user.email
+    item.dataset.contact = this.contactFor(user)
 
     const title = document.createElement("strong")
-    title.textContent = user.name || user.username || user.email
+    title.textContent = user.name || user.username || user.email || user.phone
     item.append(title)
 
-    const detail = [ user.username && `@${user.username}`, user.email ].filter(Boolean).join(" · ")
+    const detail = [ user.username && `@${user.username}`, user.email, user.phone ].filter(Boolean).join(" · ")
     const small = document.createElement("small")
     small.className = "d-block text-body-secondary"
     small.textContent = detail
@@ -56,8 +56,14 @@ export default class extends Controller {
     return item
   }
 
+  // Invite by phone when that's what was searched for or all we have, else by email.
+  contactFor(user) {
+    const searchedForPhone = /^[\d\s\-().]+$/.test(this.inputTarget.value.trim())
+    return (searchedForPhone && user.phone) || user.email || user.phone
+  }
+
   choose(item) {
-    this.inputTarget.value = item.dataset.email
+    this.inputTarget.value = item.dataset.contact
     this.hide()
     this.inputTarget.focus()
   }

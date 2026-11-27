@@ -1,6 +1,7 @@
 require "test_helper"
 
 class EventTest < ActiveSupport::TestCase
+  include ActionMailer::TestHelper
   test "can be created without a creator" do
     event = Event.new(name: "No Creator Event", location: "Somewhere", starts_at: 1.day.from_now)
 
@@ -120,5 +121,32 @@ class EventTest < ActiveSupport::TestCase
       assert event.response_deadline_passed?
       assert event.update(name: "Big picnic")
     end
+  end
+
+  test "invite sends emails by email and phone numbers by sms" do
+    event = events(:one)
+    result = nil
+
+    assert_enqueued_jobs 1, only: SendSmsJob do
+      assert_enqueued_emails 1 do
+        result = event.invite("anna@example.com (555)123-4567 12345", inviter: users(:one))
+      end
+    end
+
+    assert_equal %w[ anna@example.com 5551234567 ], result.added
+    assert_equal [ "12345" ], result.invalid
+    assert_equal %w[ email sms ], event.invitations.order(:id).last(2).map(&:channel)
+    assert_equal "5551234567", event.invitations.last.invitee.phone
+  end
+
+  test "inviting an existing user by phone reuses them and doesn't invite twice" do
+    users(:two).update!(phone: "5557654321")
+    event = events(:two)
+
+    result = event.invite("5557654321", inviter: users(:two))
+    assert_equal [ "5557654321" ], result.added
+    assert event.invitations.find_by(invitee: users(:two)).via_sms?
+
+    assert_equal [ "5557654321" ], event.invite("5557654321", inviter: users(:two)).already_invited
   end
 end

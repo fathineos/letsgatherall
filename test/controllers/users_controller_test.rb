@@ -13,7 +13,7 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
     assert_select "input[name='user[name]']"
     assert_select "input[name='user[email]']"
     assert_select "input[name='user[password]']"
-    assert_select "input[name='user[phone]']", false
+    assert_select "input[name='user[phone]']:not([required])"
   end
 
   test "create signs the user up and in" do
