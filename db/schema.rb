@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_27_180000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_23_190000) do
   create_table "event_administrations", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.integer "event_id", null: false
@@ -76,6 +76,26 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_27_180000) do
     t.index ["user_id"], name: "index_sessions_on_user_id"
   end
 
+  create_table "team_memberships", force: :cascade do |t|
+    t.string "channel", default: "email", null: false
+    t.datetime "created_at", null: false
+    t.integer "team_id", null: false
+    t.datetime "updated_at", null: false
+    t.integer "user_id", null: false
+    t.index ["team_id", "user_id"], name: "index_team_memberships_on_team_id_and_user_id", unique: true
+    t.index ["team_id"], name: "index_team_memberships_on_team_id"
+    t.index ["user_id"], name: "index_team_memberships_on_user_id"
+  end
+
+  create_table "teams", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.string "name", null: false
+    t.integer "owner_id", null: false
+    t.datetime "updated_at", null: false
+    t.index "owner_id, LOWER(name)", name: "index_teams_on_owner_id_and_lower_name", unique: true
+    t.index ["owner_id"], name: "index_teams_on_owner_id"
+  end
+
   create_table "users", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.string "email"
@@ -98,4 +118,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_27_180000) do
   add_foreign_key "notification_logs", "events"
   add_foreign_key "notification_logs", "invitations"
   add_foreign_key "sessions", "users"
+  add_foreign_key "team_memberships", "teams"
+  add_foreign_key "team_memberships", "users"
+  add_foreign_key "teams", "users", column: "owner_id"
 end

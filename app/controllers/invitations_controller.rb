@@ -1,7 +1,7 @@
 class InvitationsController < ApplicationController
   def create
     event = Current.user.managed_events.find(params[:event_id])
-    result = event.invite(Array(params[:emails]).join(" "), inviter: Current.user)
+    result = event.invite(Array(params[:emails]).join("\n"), inviter: Current.user)
 
     redirect_to invitees_tab(event), **flash_for(result)
   end

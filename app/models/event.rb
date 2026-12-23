@@ -148,13 +148,14 @@ class Event < ApplicationRecord
     def empty? = to_a.all?(&:empty?)
   end
 
-  # Invites everyone in a free-form list of email addresses and 10-digit phone
-  # numbers (separated by commas, semicolons or whitespace). Emails are invited
-  # by email and phone numbers by SMS. Unknown contacts get a password-less User.
-  def invite(contacts, inviter:)
+  # Invites everyone in a free-form list of email addresses, 10-digit phone
+  # numbers and the inviter's team names (separated by commas, semicolons or new
+  # lines; addresses and numbers also by spaces). Emails are invited by email
+  # and phone numbers by SMS. Unknown contacts get a password-less User.
+  def invite(text, inviter:)
     result = InviteResult.new([], [], [])
 
-    contacts.to_s.downcase.split(/[\s,;]+/).reject(&:blank?).uniq.each do |contact|
+    contacts_in(text, teams: inviter.teams).uniq.each do |contact|
       invitee = User.find_or_create_by_contact(contact)
       next result.invalid << contact unless invitee
 
@@ -203,6 +204,15 @@ class Event < ApplicationRecord
   end
 
   private
+    # A team name stands for its members; anything else is split into
+    # addresses and numbers.
+    def contacts_in(text, teams:)
+      text.to_s.split(/[,;\n]+/).flat_map do |entry|
+        team = teams.named(entry) if entry.present?
+        team ? team.contacts : entry.downcase.split(/\s+/)
+      end.compact_blank.map(&:downcase)
+    end
+
     # Only checked when the deadline is set or changed, so an event can still be
     # edited after its deadline has passed.
     def respond_by_is_in_the_future_and_before_the_event

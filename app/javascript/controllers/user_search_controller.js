@@ -1,7 +1,8 @@
 import { Controller } from "@hotwired/stimulus"
 
-// Suggests users while typing in the invitee or administrator field. Picking
-// one fills in their email or phone; the form's Add button then adds them.
+// Suggests users (and, for invitees, your teams) while typing in the invitee or
+// administrator field. Picking one fills in their email, phone or team name;
+// the form's Add button then adds them.
 // Typing an address or number by hand still works.
 export default class extends Controller {
   static targets = [ "input", "results" ]
@@ -43,10 +44,12 @@ export default class extends Controller {
     item.dataset.contact = this.contactFor(user)
 
     const title = document.createElement("strong")
-    title.textContent = user.name || user.username || user.email || user.phone
+    title.textContent = user.team || user.name || user.username || user.email || user.phone
     item.append(title)
 
-    const detail = [ user.username && `@${user.username}`, user.email, user.phone ].filter(Boolean).join(" · ")
+    const detail = user.team
+      ? `Team · ${user.size} ${user.size === 1 ? "person" : "people"}`
+      : [ user.username && `@${user.username}`, user.email, user.phone ].filter(Boolean).join(" · ")
     const small = document.createElement("small")
     small.className = "d-block text-body-secondary"
     small.textContent = detail
@@ -58,6 +61,8 @@ export default class extends Controller {
 
   // Add by phone when that's what was searched for or all we have, else by email.
   contactFor(user) {
+    if (user.team) return user.team
+
     const searchedForPhone = /^[\d\s\-().]+$/.test(this.inputTarget.value.trim())
     return (searchedForPhone && user.phone) || user.email || user.phone
   }

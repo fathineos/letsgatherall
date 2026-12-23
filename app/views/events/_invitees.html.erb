@@ -4,7 +4,7 @@
   <%= form.label :emails, "Add an invitee", class: "form-label" %>
   <div class="input-group position-relative">
     <%= form.text_field :emails, required: true, autocomplete: "off", class: "form-control",
-          placeholder: "Search by username, name, email or phone, or enter an email or phone number",
+          placeholder: "Search people or teams, or enter an email or phone number",
           role: "combobox", "aria-expanded": "false", "aria-controls": "invitee-suggestions",
           data: { user_search_target: "input", action: "input->user-search#search keydown->user-search#keydown" } %>
     <%= form.button class: "btn btn-primary" do %>
@@ -13,14 +13,20 @@
     <div class="list-group position-absolute top-100 start-0 w-100 mt-1 shadow z-3" id="invitee-suggestions"
          role="listbox" hidden data-user-search-target="results"></div>
   </div>
-  <div class="form-text">Pick an existing user, or enter any email address or 10-digit phone number to invite someone new. Phone numbers are invited by text message. You can also paste several, separated by commas, spaces or new lines.</div>
+  <div class="form-text">Pick an existing user or one of your teams, or enter any email address or 10-digit phone number to invite someone new. Phone numbers are invited by text message. You can also paste several, separated by commas, spaces or new lines.</div>
 <% end %>
 
 <% if invitations.any? %>
-  <p class="small text-body-secondary">
-    <span class="invitee-swatch invitee-registered"></span> Has an account
-    <span class="invitee-swatch invitee-unregistered ms-3"></span> No account yet
-  </p>
+  <div class="d-flex justify-content-between align-items-center mb-2">
+    <p class="small text-body-secondary mb-0">
+      <span class="invitee-swatch invitee-registered"></span> Has an account
+      <span class="invitee-swatch invitee-unregistered ms-3"></span> No account yet
+    </p>
+    <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#create-team">
+      <i class="bi bi-people" aria-hidden="true"></i> Create team
+    </button>
+  </div>
+  <%= render "team_form", event: event, invitations: invitations %>
   <ul class="list-group" id="invitations">
     <% invitations.each do |invitation| %>
       <% invitee = invitation.invitee %>

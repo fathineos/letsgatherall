@@ -13,6 +13,8 @@ class User < ApplicationRecord
   has_many :administered_events, through: :event_administrations, source: :event
   has_many :invitations, foreign_key: :invitee_id, dependent: :destroy
   has_many :sent_invitations, class_name: "Invitation", foreign_key: :inviter_id, dependent: :destroy
+  has_many :teams, foreign_key: :owner_id, dependent: :destroy
+  has_many :team_memberships, dependent: :destroy
 
   normalizes :email, with: ->(email) { email.strip.downcase }
   # Phone numbers are entered however people write them; separators are dropped.

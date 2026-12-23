@@ -1,0 +1,37 @@
+<%# Saves invitees of this event as a named team. Everyone is ticked to start with. %>
+<div class="modal fade" id="create-team" tabindex="-1" aria-labelledby="create-team-title" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-scrollable">
+    <%= form_with url: event_teams_path(event), class: "modal-content", id: "team-form" do |form| %>
+      <div class="modal-header">
+        <h2 class="modal-title h5" id="create-team-title">Create team</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-3">
+          <%= form.label :name, "Team name", class: "form-label" %>
+          <%= form.text_field :name, required: true, maxlength: 40, pattern: "[^,;]+", autocomplete: "off",
+                class: "form-control", placeholder: "e.g. Football friends",
+                title: "Anything but commas and semicolons" %>
+          <div class="form-text">Type this name in Add an invitee, in any of your events, to invite the whole team.</div>
+        </div>
+        <fieldset>
+          <legend class="form-label fs-6">Members</legend>
+          <% invitations.each do |invitation| %>
+            <% invitee = invitation.invitee %>
+            <div class="form-check">
+              <%= check_box_tag "invitation_ids[]", invitation.id, true, id: "team-member-#{invitation.id}", class: "form-check-input" %>
+              <label class="form-check-label" for="team-member-<%= invitation.id %>">
+                <% if invitee.name.present? %><strong><%= invitee.name %></strong><% end %>
+                <%= invitee.contact %>
+              </label>
+            </div>
+          <% end %>
+        </fieldset>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-link" data-bs-dismiss="modal">Cancel</button>
+        <%= form.button "Create team", class: "btn btn-primary" %>
+      </div>
+    <% end %>
+  </div>
+</div>

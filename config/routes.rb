@@ -14,6 +14,7 @@ Rails.application.routes.draw do
     get "administrator_search", to: "administrator_searches#index"
     resources :administrators, only: %i[ create destroy ]
     resources :messages, only: :create
+    resources :teams, only: :create
   end
   resources :rsvps, param: :token, only: %i[ show update ]
   # Define your application routes per the DSL in https://guides.rubyonrails.org/routing.html
