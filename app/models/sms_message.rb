@@ -25,6 +25,11 @@ class SmsMessage
     "#{name}: only #{tally} yes now. RSVP: #{rsvp_url}"
   end
 
+  # A free-text message from an organiser. The link is left out to save room.
+  def announcement(text:, **)
+    "#{name}: #{text}"
+  end
+
   def cancelled
     "#{name}, #{time}, is cancelled: only #{tally} said yes."
   end

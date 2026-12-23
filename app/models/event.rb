@@ -83,6 +83,12 @@ class Event < ApplicationRecord
     end
   end
 
+  # Sends a free-text message from +sender+ to some of the invitees (all of them
+  # by default), each by email or text message as they were invited.
+  def announce(text, sender:, to: invitations)
+    to.includes(:invitee).each { |invitation| invitation.notify(:announcement, text: text, sender: sender) }
+  end
+
   def accepted_count
     invitations.yes.count
   end

@@ -49,6 +49,8 @@
       </li>
     <% end %>
   </ul>
+
+  <%= render "message_form", event: event, invitations: invitations %>
 <% else %>
   <p class="text-body-secondary">No one has been invited yet.</p>
 <% end %>

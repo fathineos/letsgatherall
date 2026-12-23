@@ -1,0 +1,14 @@
+<p><%= @sender_name %> sent a message about <strong><%= @event.name %></strong>:</p>
+
+<blockquote style="margin: 0 0 1em; padding-left: 1em; border-left: 3px solid #ccc;">
+  <%= simple_format h(@text), {}, sanitize: false %>
+</blockquote>
+
+<p>
+  <% if @event.location.present? %>
+    <strong>Where:</strong> <%= @event.location %><br>
+  <% end %>
+  <strong>When:</strong> <%= l @event.starts_at, format: :long %>
+</p>
+
+<p><%= link_to "See the event and your response", rsvp_url(@invitation.token) %></p>

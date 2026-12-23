@@ -1,0 +1,10 @@
+<%= @sender_name %> sent a message about <%= @event.name %>:
+
+<%= @text %>
+
+<% if @event.location.present? -%>
+Where: <%= @event.location %>
+<% end -%>
+When: <%= l @event.starts_at, format: :long %>
+
+See the event and your response: <%= rsvp_url(@invitation.token) %>

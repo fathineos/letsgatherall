@@ -26,6 +26,10 @@ class SmsMessageTest < ActiveSupport::TestCase
     assert_equal "Birthday Party, 1/10 21:00, is cancelled: only 1/2 said yes.", message.cancelled
   end
 
+  test "a free-text message is the event name and the text" do
+    assert_equal "Birthday Party: See you at 6!", SmsMessage.new(@invitation).announcement(text: "See you at 6!", sender: users(:one))
+  end
+
   test "every text fits in one SMS, even with long names" do
     @event.update!(name: "An extraordinarily long event name " * 3, location: "A very long location name " * 3,
                    starts_at: Time.zone.local(2026, 12, 31, 23, 59))

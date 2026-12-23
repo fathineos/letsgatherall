@@ -31,6 +31,16 @@ class EventMailer < ApplicationMailer
     mail subject: "#{@event.name} is cancelled", to: invitation.invitee.email, reply_to: invitation.inviter.email
   end
 
+  # A free-text message from one of the event's organisers.
+  def announcement(invitation, text:, sender:)
+    @invitation = invitation
+    @event = invitation.event
+    @text = text
+    @sender_name = sender.name.presence || sender.contact
+
+    mail subject: "A message about #{@event.name}", to: invitation.invitee.email, reply_to: sender.email
+  end
+
   private
     def minimum_change(invitation, subject:)
       @invitation = invitation
