@@ -21,7 +21,7 @@ gem "cssbundling-rails"
 gem "bcrypt", "~> 3.1.7"
 
 # json 3.x breaks ActiveSupport::JSON.decode (signed cookies, message verifiers) on Rails 8.1 / Ruby 4
-gem "json", "< 3"
+gem "json", "< 4"
 
 # Windows does not include zoneinfo files, so bundle the tzinfo-data gem
 gem "tzinfo-data", platforms: %i[ windows jruby ]
